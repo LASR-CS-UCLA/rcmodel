@@ -5,12 +5,11 @@
 *Dscp: Hash Table Header File
 ******************************************************************************/
 
-#ifndef HASHTABLE_HH
-#define HASHTABLE_HH
+#ifndef HASHTABLE_H
+#define HASHTABLE_H
 
 #include <stdlib.h>
-#include <iostream.h>
-#include "doublelist.hh"
+#include "doublelist.h"
 #include "prefix.h"
 
 class Prefix;
@@ -25,7 +24,7 @@ class HashTable {
   void insert(Prefix* word);       //performs insertion and calls generatekey
   
   void resize(int newSize);      //resizes to an arbitrary size;
-  void stats();                  //prints hash table stats to cerr
+  void stats();                  //prints hash table stats to stderr
   int newSize();                 //default arg to resize
 
   bool hasMember(Prefix* prototype); //searches the hashtable for a string
@@ -51,4 +50,4 @@ class HashTable {
   
 };
 
-#endif//HASHTABLE_HH
+#endif//HASHTABLE_H

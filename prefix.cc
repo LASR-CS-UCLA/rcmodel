@@ -8,11 +8,11 @@ Prefix::Prefix() {
 }
 
 Prefix::Prefix(const Prefix& source) {
-  cerr << "Please update copy constructor.  " << endl;
+  fprintf(stderr, "Please update copy constructor.  \n");
   exit(-1);
 
   if(debug)
-    cerr << "Calling the copy constructor." << endl;
+    fprintf(stderr, "Calling the copy constructor.\n");
   network = source.network;
   length = source.length;
   numRoutes = source.numRoutes;
@@ -25,18 +25,18 @@ Prefix::Prefix(const Prefix& source) {
   memset(ASrouteLength, 0, ROUTING_TABLE_SIZE * sizeof(int));
 
   if(debug)
-    cerr << "With " << numRoutes << " routes." << endl;
+    fprintf(stderr, "With %d routes.\n", numRoutes);
 
   for(int i=0; i < ROUTING_TABLE_SIZE && source.ASrouteLength[i]; ++i) {
     ASrouteLength[i] = source.ASrouteLength[i];
 
     if(debug)
-      cerr << "Route length is: " << ASrouteLength[i] << endl;
+      fprintf(stderr, "Route length is: %d\n", ASrouteLength[i]);
     
     if(ASrouteLength[i] > 0) {
       ASroute[i] = (AS**)realloc(ASroute[i], ASrouteLength[i] * sizeof(AS*));
       if(ASroute[i] == NULL) {
-	cerr << "realloc failed. Giving up." << endl;
+        fprintf(stderr, "realloc failed. Giving up.\n");
 	exit(-15);
       }
 
@@ -63,7 +63,7 @@ Prefix::Prefix(unsigned int network, unsigned char length) {
 
 Prefix::~Prefix() {
   if(debug)
-    cerr << "Number of routes during destruction: " << numRoutes << endl;
+    fprintf(stderr, "Number of routes during destruction: %d\n", numRoutes);
   for(int i = 0; i < numRoutes; ++i) {
     if(ASroute[i]) {
       free(ASroute[i]);
@@ -110,8 +110,8 @@ int Prefix::parsePrefix(char* prefixString, size_t fieldLength) {
 
   // if we missed, we should return some sort of error
   if(i <= 7 || i > 16) {
-    cerr << "Error in parsing prefix: " << prefixString << endl;
-    cerr << "diagnostics: i = " << i << endl;
+    fprintf(stderr, "Error in parsing prefix: %s\n", prefixString);
+    fprintf(stderr, "diagnostics: i = %d\n", i);
     return -17;
   }
    
@@ -186,7 +186,7 @@ int Prefix::addRoute(int* ASpath, int ASpathLength, AS** ASlist) {
       cerr << "Trying to add another...";
       } */
   if(numRoutes >= ROUTING_TABLE_SIZE) {
-    cerr << "Routing table full.  Can't add new route." << endl;
+    fprintf(stderr, "Routing table full.  Can't add new route.\n");
     return -9;
   }
   /*  if(debug)
@@ -213,7 +213,7 @@ int Prefix::addRoute(int* ASpath, int ASpathLength, AS** ASlist) {
     sourceASsTableSize *= 2;
     sourceASs = (AS**)realloc(sourceASs, sourceASsTableSize * sizeof(AS*));
     if(!sourceASs) {
-      cerr << "realloc failed" << endl;
+      fprintf(stderr, "realloc failed\n");
       exit(-6);
     }
   }
@@ -252,15 +252,15 @@ void Prefix::mask() {
 
 void Prefix::displayRoutes() {
   for(int i = 0; i < numRoutes; ++i) {
-    cout << "Route length is: " << ASrouteLength[i] << endl << "Route: ";
+    printf("Route length is: %d\nRoute: ", ASrouteLength[i]);
     
     for(int j = 0; j < ASrouteLength[i]; ++j) {
       if(j) {
-	cout << ", ";
+        printf(", ");
       }
       ASroute[i][j]->displayASnumber();
     }
-    cout << endl;
+    printf("\n");
   }
 }
 
@@ -277,26 +277,26 @@ void Prefix::displayRoute(unsigned int ASnumber) {
   }
 
   if(route) {
-    cout << "Route for prefix: " << toString() << endl;
+    printf("Route for prefix: %s\n", toString());
     for(int j = 0; j < routeLength; ++j) {
       if(j) {
-	cout << ", ";
+        printf(", ");
       }
       route[j]->displayASnumber();
     }
-    cout << endl;
+    printf("\n");
   }
   else {
-    cerr << "No route found." << endl;
+    fprintf(stderr, "No route found.\n");
   }
 }
 
 void Prefix::displayFirstHops() {
   for(int i = 0; i < numRoutes; ++i) {
     ASroute[i][0]->displayASnumber();
-    cout << ", ";
+    printf(", ");
   }
-  cout << endl;
+  printf("\n");
 }
 
 bool Prefix::isLegit(AS* sourceAS, AS* thisAS, AS* prevAS) {

@@ -7,7 +7,7 @@
 
 #ifndef HASHTABLE_CC
 #define HASHTABLE_CC
-#include "hashtable.hh"
+#include "hashtable.h"
 
 const float MAX_LOAD = 1;
 
@@ -113,13 +113,13 @@ bool HashTable::hasMember(Prefix* prototype) {
 ******************************************************************************/
 
 void HashTable::stats() {
-  cerr << endl  << "Hash Table Stats:" << endl 
-       << "Table Size: " << hashSize << endl
-       << "Total Entries: " << entries << endl
-       << "Longest Collision Chain: " << longest_coll_chain << endl
-       << "Insertion Collisions: " << collisions << endl
-       << "Table Expansions: " << expansions << endl
-       << "Load Factor: " << load_factor << endl << endl;
+  fprintf(stderr, "\nHash Table Stats:\n");
+  fprintf(stderr, "Table Size: %d\n", hashSize);
+  fprintf(stderr, "Total Entries: %d\n", entries);
+  fprintf(stderr, "Longest Collision Chain: %d\n", longest_coll_chain);
+  fprintf(stderr, "Insertion Collisions: %d\n", collisions);
+  fprintf(stderr, "Table Expansions: %d\n", expansions);
+  fprintf(stderr, "Load Factor: %f\n\n", load_factor);
 }
 
 /******************************************************************************
@@ -165,8 +165,7 @@ int HashTable::newSize() {
   //give up because the left shift will kill
   //us if we're bigger than an unsigned int
   if(prime > 31) {
-    cerr << "Error: Integer table indexing exceeded." << endl
-	 << "Giving up."  << endl;
+    fprintf(stderr, "Error: Integer table indexing exceeded.\nGiving up.\n");
     exit(-2);
   }
 
@@ -185,16 +184,17 @@ int HashTable::listMembers() {
   for(i=0; i < hashSize; ++i) {
     bucket[i].walkInit();
     for(j = bucket[i].count(); j > 0; --j) {
-      cout << "Key: " << i << " contains " << bucket[i].walk()->toString() << endl;
+      printf("Key: %d contains %s\n", i, bucket[i].walk()->toString());
       ++k;
     }
   }
   
   if(entries == k) {
-    cerr << "Number of entires is consistent." << endl;
+    fprintf(stderr, "Number of entires is consistent.\n");
   }
   else {
-    cerr << "Number of entries is INCONSISTENT: " << entries << " vs. " << k << endl;
+    fprintf(stderr, "Number of entries is INCONSISTENT: %d vs. %d\n",
+            entries,  k);
   }
 
   return k;

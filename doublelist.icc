@@ -1,0 +1,290 @@
+/******************************************************************************
+*Name: Matthew Schnaider
+*Assn: 5
+*Prob: 1
+*Date: November 5, 1998
+*File: doublelist.icc
+*Dscp: Doubly-Linked List Template File
+******************************************************************************/
+
+#ifndef DOUBLELIST_ICC
+#define DOUBLELIST_ICC
+
+/******************************************************************************
+*Create a list with a null head and tail and a zero count.
+******************************************************************************/
+
+template <class TYPE> DoubleList<TYPE>::DoubleList()
+   :Head(NULL),
+    Tail(NULL),
+    counter(0),
+    Where(NULL)	
+   {
+   }
+
+/******************************************************************************
+*The destructor for the list makes sure not to leak memory by simply popping
+*everything off.  
+******************************************************************************/
+
+template <class TYPE> DoubleList<TYPE>::~DoubleList()
+   {
+   makeEmpty();
+   }   
+
+/******************************************************************************
+*Emptyness is determined by the Head pointer being null.  (If the head doesn't
+*point to anything, there can't be a list there).  The boolean value of the
+*comparison is returned.  
+******************************************************************************/
+
+template <class TYPE> bool DoubleList<TYPE>::isEmpty() const
+   {
+   return (Head == NULL);
+   }
+
+/******************************************************************************
+*To make the list empty, just keeping popping until there's nothing left.
+******************************************************************************/
+
+template <class TYPE> void DoubleList<TYPE>::makeEmpty()
+   {
+   while(!isEmpty())
+      {
+      popHead();
+      }
+   }
+
+/******************************************************************************
+*A simple return of the current value of counter, the number of items on the
+*list.  
+******************************************************************************/
+
+template <class TYPE> int DoubleList<TYPE>::count() const
+   {
+   return counter;
+   }
+
+/******************************************************************************
+*Puts an element at the Head of the list
+******************************************************************************/
+
+template <class TYPE> void DoubleList<TYPE>::pushHead(TYPE& object)
+   {
+   Node<TYPE>* temp;                        //A temporary pointer to a Node.
+   temp = new Node<TYPE>(object);           //Give this Node its data
+
+   if(isEmpty())                            //Special case:
+      {                                     //If the list is empty, 
+      Tail = temp;                          //set the tail to the first
+      }                                     //item pushed
+
+   else                                     //Otherwise. if there's an old Head
+      {
+      Head->Prev = temp;                    //The old Head's prev is set to
+      }                                     //the new Head.  
+
+   temp->Next = Head;                       //Temp's next is the whole list
+                                            //the new Head.  
+   Head = temp;                             //Head now points to temp+list
+   counter++;                               //Push Successful, take note.  
+   }   
+
+/******************************************************************************
+*Get an element at the Head of the list and remove it.
+******************************************************************************/
+
+template <class TYPE> TYPE DoubleList<TYPE>::popHead()
+   {
+   if(isEmpty())                            //If we're empty, don't return 
+      {                                     //garbage, but output an error 
+      fprintf(stderr, "Error: Stack Empty\n");
+      exit(1);
+      }
+
+   Node<TYPE>* temp;                        //A temporary pointer to a Node.
+   TYPE tempStuff;                          //Temporary data storage
+
+   temp = Head;                             //Temp takes the list from Head
+   tempStuff = temp->Stuff;                 //Hand off the data...  
+
+   Head = Head->Next;                       //Head reaches for the element 
+                                            //after the one to be popped.  
+   delete temp;                             //before deleting old Head
+   
+   if(!isEmpty())                           
+      {
+      Head->Prev = NULL;                    //Head has nothing before it.
+      }
+   counter--;                               //pop successful, take note
+   return tempStuff;                        //return by value
+   }
+
+/******************************************************************************
+*Look at an element at the Head of the list, but do not remove it.  
+******************************************************************************/
+
+template <class TYPE> const TYPE& DoubleList<TYPE>::peekHead() const
+   {
+   return Head->Stuff;
+   }
+
+/******************************************************************************
+*Puts an element at the Tail of the list
+******************************************************************************/
+
+template <class TYPE> void DoubleList<TYPE>::pushTail(TYPE& object)
+   {
+   Node<TYPE>* temp;                        //A temporary Node.
+   temp = new Node<TYPE>(object);           //Give this Node its data
+
+   if(isEmpty())                            //Special case:
+      {                                     //If the list is empty, 
+      Head = temp;                          //set the Head and Tail to the
+      Tail = temp;                          //first item pushed
+      }
+
+   else                                     //otherwise:
+      {
+      temp->Prev = Tail;                    //let temp know the old Tail is
+                                            //before it
+      Tail->Next = temp;                    //let the old Tail know temp is
+                                            //after it
+      Tail = temp;                          //Point Tail to the new Tail
+      }   
+   counter++;                                 //push successful
+   }
+
+/******************************************************************************
+*Get an element from the Tail of the list and remove it.
+******************************************************************************/
+
+template <class TYPE> TYPE DoubleList<TYPE>::popTail()
+   {
+   if(isEmpty())                            //If we're empty, don't return 
+      {                                     //garbage, but output an error
+      fprintf(stderr, "Error: Stack Empty\n"); //message and exit.  
+      exit(1);
+      }
+
+//   Node<TYPE>* temp;                        //A temporary pointer to a Node.
+   TYPE tempStuff;                          //Temporary data storage
+   
+//   temp = Head;                             //Temp starts at the head
+
+   tempStuff = Tail->Stuff;                 //We know where the tail is, so
+                                            //so lets get the data
+
+   if(Head == Tail)                         //Special Case:
+      {                                     //A one element list;
+      delete Tail;                          //We've got out data, 
+                                            //so the memory can go
+      Tail = NULL;                          //Set Head and Tail to null
+      Head = NULL;                          //so that we know that the 
+      }                                     //list is now empty.
+
+   else                                     //otherwise:
+      {                                     //"walk" the list to the 
+//      while(temp->Next != Tail)             //penultimate item
+//         {
+//         temp = temp->Next;                 
+//         }
+      Tail = Tail->Prev;
+
+      delete Tail->Next;                          //Once we've found it we can delete
+                                            //the tail
+//      Tail = temp;                          //penultimate becomes the ultimate
+      }
+
+   counter--;                               //pop successful, take note
+   return tempStuff;                        //return by value
+   }
+
+/******************************************************************************
+*Look at an element at the Head of the list, but do not remove it.  
+******************************************************************************/
+
+template <class TYPE> const TYPE& DoubleList<TYPE>::peekTail() const
+   {
+   return Tail->Stuff;
+   }
+
+/******************************************************************************
+*
+******************************************************************************/
+
+template<class TYPE> TYPE DoubleList<TYPE>::removeObject(const TYPE& prototype)
+   {
+   Node<TYPE>* Prev;                        //Pointer to previous node  
+   Node<TYPE>* Current;                     //Pointer to current node
+   Prev = Head;                             //start at the head
+
+   if(isEmpty())                            //make sure we've got a list
+      {
+      fprintf(stderr, "removeObject(const TYPE& prototype): Object not found.\n");
+      exit(-1);
+      }
+   Current = Prev->Next;                    //point current to right atfer prev
+
+   if(Head->Stuff == prototype)             //see if it's the first item
+      {
+      return popHead();                     //if so, just pop it
+      }
+   
+   while(Current != NULL)                   //otherwise, check the list
+      {
+      if(Current->Stuff == prototype)       //if they match
+         {
+         Prev->Next = Current->Next;        //sew the list up without it
+         Current->Next->Prev = Prev;
+         
+         TYPE tempStuff(Current->Stuff);
+         delete Current;         
+
+         return tempStuff;                  
+         }
+
+      Current = Current->Next;
+      Prev = Prev->Next;
+      }
+   fprintf(stderr, "removeObject(const TYPE& prototype): Object not found.\n");
+   exit(-1);
+   }
+/******************************************************************************
+*
+******************************************************************************/
+
+template <class TYPE> bool DoubleList<TYPE>::hasMember(const TYPE& prototype) const
+   {
+   Node<TYPE>* temp;                                
+   temp = Head;
+
+   while(temp != NULL)
+      {
+      if(temp->Stuff == prototype)
+         {
+         return true;
+         }
+      temp = temp->Next;
+      }
+   return false;
+   }
+
+template <class TYPE> void DoubleList<TYPE>::walkInit()
+   {
+   Where = Head;
+   }
+
+template <class TYPE> TYPE DoubleList<TYPE>::walk()
+   {
+   if(Where == NULL) {
+      return NULL;
+   }
+
+   TYPE temp = Where->Stuff;
+   Where = Where->Next;
+
+   return temp;   
+   }
+
+#endif//DOUBLELIST_ICC

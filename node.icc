@@ -1,0 +1,24 @@
+/******************************************************************************
+*Name: Matthew Schnaider
+*Assn: 5
+*Prob: 1
+*Date: November 5, 1998
+*File: node.icc
+*Dscp: Doubly-Linked Node Template File
+******************************************************************************/
+
+#ifndef NODE_ICC
+#define NODE_ICC
+#include <stdlib.h>
+
+//Only the constructor
+//It sets the "Next" pointer to null and makes a copy of the data to be held
+
+template <class TYPE> Node<TYPE>::Node(TYPE& object)
+   :Next(NULL),
+    Prev(NULL),
+    Stuff(object)    
+   {   
+   }
+
+#endif//NODE_ICC

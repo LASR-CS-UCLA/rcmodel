@@ -1,0 +1,15 @@
+0. Type Protocol
+1. Time
+2. ? (B) Type
+3. From? PeerIP
+4. From AS? PeerAS
+5. Prefix
+6. AS Path
+7. Origin (IGP / EGP / INCOMPLETE)?
+8. Next Hop
+9. (View)? LocPref
+10. Multi Exit Disc?
+11. Community?
+12. Aggregation (Atomic? Non Aggregated?) (AG / NAG)?
+13. Aggregator (IP)
+

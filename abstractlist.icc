@@ -1,0 +1,48 @@
+#ifndef ABSTRACTLIST_ICC
+#define ABSTRACTLIST_ICC
+
+/*
+ * Template functions for the abstract list class.  The only functions
+ * defined here are the constructor (because it is null) and isFull
+ * (because it has a reasonable default definition).
+ */
+
+/*
+ * Functions defined in this file:
+ *
+ *		AbstractList<DATA_TYPE>::AbstractList();
+ *					// Abstract list constructor
+ *		AbstractList<DATA_TYPE>::~AbstractList();
+ *					// Abstract list destructor
+ *	bool	AbstractList<DATA_TYPE>::isFull() const;
+ *					// Test for available space
+ */
+
+/*
+ * Since the abstract list has no data, the constructor does nothing.
+ */
+template <class DATA_TYPE>
+AbstractList<DATA_TYPE>::AbstractList()
+    {
+    }
+
+/*
+ * Since the abstract list has no data, the destructor does nothing.
+ */
+template <class DATA_TYPE>
+AbstractList<DATA_TYPE>::~AbstractList()
+    {
+    }
+
+/*
+ * Default implementation of isFull().  This might not be correct for
+ * all list implementations.
+ */
+template <class DATA_TYPE>
+bool AbstractList<DATA_TYPE>::isFull()
+    const
+    {
+    return false;
+    }
+
+#endif // ABSTRACTLIST_ICC

@@ -3,9 +3,16 @@
 #include <iostream>
 using namespace std;
 
+#include "hashtable.h"
+
 #define FILE_BUFFER_SIZE 2048
 
-//HashTable* PrefixList;
+HashTable* PrefixList;
+bool debug;
+
+// remove soon
+bool sourceOnly;
+long long int bogus;
 
 ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file);
 

@@ -1,15 +1,15 @@
 #ifndef PREFIX_H
 #define PREFIX_H
 
-#include <iostream.h>
+#include <iostream>
 #include <stdlib.h>
 #include <unistd.h>
-#include <string.h>
+#include <string>
 #include <stdio.h>
 #include <ctype.h>
 
 #include "as.h"
-#include "hashtable.hh"
+#include "hashtable.h"
 
 #define ROUTING_TABLE_SIZE 30
 
