@@ -1,7 +1,7 @@
 //-*- mode: C++ -*- ------------------------------------------------------
 // Red-black tree header
 //
-// $Id: redblack.h,v 1.1 2003/08/18 21:55:43 matt Exp $
+// $Id: redblack.h,v 1.2 2003/08/20 21:39:05 matt Exp $
 //------------------------------------------------------------------------
 /*!
   \file   include/redblack.h
@@ -150,9 +150,9 @@ struct rbnode
 
   \code
   struct compare_class {
-    int operator()(const int *rhs, const int *lhs) const
+    int operator()(const int *lhs, const int *rhs) const
     {
-      return(*rhs - *lhs);
+      return(*lhs - *rhs);
     }
   };
   \endcode
@@ -168,35 +168,6 @@ public:
    */
   typedef rbnode<T>	rbnode_t;
 
-private:
-  //! Tree root
-  rbnode_t *root_;
-
-  //! Destroy the tree from a given node on down...
-  void destroy(rbnode<T> *node);
-
-  //! Traverse the tree looking for key, insert if necessary
-  rbnode_t *traverse(bool insert, T *key);
-
-  //! Traverse the tree looking for key, insert if necessary
-  rbnode_t *const_traverse(const T *key) const;
-
-  //! Internal node removal method
-  void remove_internal(rbnode_t *z);
-
-  //! Lookup function
-  rbnode_t *lookup_internal(RBLookupMode mode, const T *key);
-
-  //! Fix the tree's red/black properties after node removal
-  void fix_properties(rbnode<T> *x);
-
-  //! Tree left rotatation method
-  void left_rotate(rbnode<T> *x);
-
-  //! Tree right rotation method
-  void right_rotate(rbnode<T> *y);
-
-public:
   //! Default constructor
   RedBlackTree();
 
@@ -247,11 +218,46 @@ public:
   void destroy();
 
   //! Count the number of elements in the tree
-  const int count();
+  const int count() const
+  { return count_; }
 
   //! Empty tree predicate
   const bool empty() const
   { return (root_ == &rbnode<T>::sentinel); }
+
+private:
+  //! Number of elements stored in the tree
+  /*!
+    The count is incremented upon insertion, decremented upon removal.
+   */
+  int			count_;
+
+  //! Tree root
+  rbnode_t	       *root_;
+
+  //! Destroy the tree from a given node on down...
+  void destroy(rbnode<T> *node);
+
+  //! Traverse the tree looking for key, insert if necessary
+  rbnode_t *traverse(bool insert, T *key);
+
+  //! Traverse the tree looking for key, insert if necessary
+  rbnode_t *const_traverse(const T *key) const;
+
+  //! Internal node removal method
+  void remove_internal(rbnode_t *z);
+
+  //! Lookup function
+  rbnode_t *lookup_internal(RBLookupMode mode, const T *key);
+
+  //! Fix the tree's red/black properties after node removal
+  void fix_properties(rbnode<T> *x);
+
+  //! Tree left rotatation method
+  void left_rotate(rbnode<T> *x);
+
+  //! Tree right rotation method
+  void right_rotate(rbnode<T> *y);
 };
 
 //------------------------------------------------------------------------

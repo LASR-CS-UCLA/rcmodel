@@ -7,7 +7,7 @@
 // Licensing of this source code is not yet determined. Copying,
 // publication, or redistribution in any form is strictly prohibited.
 //
-// $Id: redblack.tcc,v 1.2 2003/08/20 00:20:49 matt Exp $
+// $Id: redblack.tcc,v 1.3 2003/08/20 21:39:05 matt Exp $
 //------------------------------------------------------------------------
 /*!
   \file   include/redblack.tcc
@@ -133,6 +133,7 @@ RedBlackTree<T, compare_func>::predecessor(rbnode_t *x) const
 
 template<class T, class compare_func>
 RedBlackTree<T, compare_func>::RedBlackTree() :
+  count_(0),
   root_(&rbnode<T>::sentinel)
 {
 }
@@ -152,10 +153,13 @@ RedBlackTree<T, compare_func>::RedBlackTree(const RedBlackTree &src)
 {
   // If the tree is null, keep it that way
 
-  if (src.root_ != &rbnode_t::sentinel)
+  if (src.root_ != &rbnode_t::sentinel) {
+    count_ = src.count_;
     root_ = new rbnode_t(*src.root_);
-  else
+  } else {
     root_ = &rbnode_t::sentinel;
+    count_ = 0;
+  }
 }
 
 //------------------------------------------------------------------------
@@ -170,10 +174,13 @@ RedBlackTree<T, compare_func>::operator=(const RedBlackTree &rhs)
     // Pretend we're just like the copy constructor
 
     // If the tree is empty, leave it that way.
-    if (!rhs.root_->null())
+    if (!rhs.root_->null()) {
+      count_ = rhs.count_;
       root_ = new rbnode_t(*rhs.root_);
-    else
+    } else {
+      count_ = 0;
       root_ = &rbnode_t::sentinel;
+    }
   }
 
   return *this;
@@ -262,8 +269,8 @@ RedBlackTree<T, compare_func>::traverse(bool insert, T *key)
   if (found || insert == false)
     return(x);
 
-  z = new rbnode_t(&rbnode<T>::sentinel, &rbnode<T>::sentinel, y,
-		   rbnode<T>::RED, key);
+  z = new rbnode_t(&rbnode<T>::sentinel, &rbnode<T>::sentinel, y, rbnode<T>::RED, key);
+  ++count_;
 
   if (y->null()) {
     root_ = z;
@@ -406,6 +413,7 @@ RedBlackTree<T, compare_func>::remove_internal(rbnode_t *z)
    fix_properties(x);
 
   delete y;
+  --count_;
 }
 
 //------------------------------------------------------------------------
@@ -704,25 +712,6 @@ RedBlackTree<T, compare_func>::lookup_internal(RBLookupMode mode,
 	
   /* Shouldn't get here */
   return(&rbnode<T>::sentinel);
-}
-
-//------------------------------------------------------------------------
-
-template<class T, class compare_func>
-const int
-RedBlackTree<T, compare_func>::count()
-{
-  rbnode_t     *x = root_, *y = &rbnode<T>::sentinel;
-  int		cnt = 0;
-
-  /* Keep going left until we hit a NULL */
-  while(!x->null()) {
-    y = x;
-    x = x->left();
-  }
-
-  for (x = y; !x->null(); cnt++, x = x->successor());
-  return cnt;
 }
 
 //------------------------------------------------------------------------
