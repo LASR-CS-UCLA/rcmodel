@@ -16,7 +16,7 @@ LDFLAGS  =      -lbz2  #-ldmalloc
 # After defining the "standard" macros, it is often useful to define
 # helper macros.  For example:
 #
-OBJECTS = rcmodel.o prefix.o route.o path.o  #dmalloc_new.o
+OBJECTS = rcmodel.o prefix.o route.o path.o interface.o #dmalloc_new.o
 
 #
 # The macro above defines the "object" files that will be part of the
@@ -55,7 +55,7 @@ rcmodel:	$(OBJECTS)
 # be recompiled.
 #
 
-rcmodel.o:	rcmodel.cc redblack.h redblack.tcc route.h path.h
+rcmodel.o:	rcmodel.cc redblack.h redblack.tcc route.h path.h interface.h
 
 prefix.o:	prefix.h prefix.cc doublelist.h abstractlist.h node.h \
 		abstractlist.icc doublelist.icc node.icc
@@ -63,6 +63,8 @@ prefix.o:	prefix.h prefix.cc doublelist.h abstractlist.h node.h \
 path.o:		path.cc path.h
 
 route.o:	route.cc route.h
+
+interface.o:	interface.cc interface.h path.h
 
 dmalloc_new.o:	dmalloc_new.cc dmalloc_new.h
 
