@@ -7,6 +7,17 @@ using namespace std;
 
 #define FILE_BUFFER_SIZE 2048
 
+#define PROTOCOL    0
+#define TIME        1
+#define TYPE        2
+#define PEER_IP     3
+#define PEER_AS     4
+#define PREFIX      5
+#define PATH        6
+
+#define LAST_FIELD  6
+#define DELIMITER  '|'
+
 HashTable* PrefixList;
 bool debug;
 
@@ -14,7 +25,27 @@ bool debug;
 bool sourceOnly;
 long long int bogus;
 
+struct ASpath {
+  unsigned short length;
+  short* hop;
+};
+
+struct LineFields {
+  char* protocol;
+  int time;
+  char type;
+  int peerIP;
+  short peerAS;
+  Prefix* prefix;
+  ASpath path;
+  // and others  
+};
+
+
 ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file);
+int parseLine(char* lineBuf, LineFields* lineFields);
+size_t parseField(char** lineBuf, char** field, char delimiter);
+ASpath parseASpath(char* ASpathString, size_t length);
 
 int main(int argc, char* argv[]) {
   FILE* file;
@@ -24,6 +55,9 @@ int main(int argc, char* argv[]) {
   char* lineBuf = NULL;
   size_t nBytes;
   int bzerror;
+
+  LineFields lineFields;  
+  lineFields.protocol = new char[10];
 
   filePath = argv[1];
   file = fopen(filePath, "r");
@@ -41,14 +75,127 @@ int main(int argc, char* argv[]) {
 	  }
     */
     while(getline(&lineBuf, &nBytes, bz2file) > 0) {
-      //      int error = ferror(file);
-      //      fprintf(stderr, "ferror(file) %d, errno %d\n", error, errno);
-      printf("%s", lineBuf);
-      //      exit(0);
+      assert(parseLine(lineBuf, &lineFields));
+
+      printf("AS path length: %u\n", lineFields.path.length);
+      printf("AS path: ");
+      for(int k = 0; k < lineFields.path.length; ++k) {
+	printf("%d, ", lineFields.path.hop[k]);
+      }
+      printf("\n");
     }
   }
  
+
+  fprintf(stderr, "\nDone.\n");
   //  cerr << "I failed!" << endl;
+}
+
+int parseLine(char* lineBuf, LineFields* lineFields) {
+  char* field;
+  size_t size;
+
+  for(int i = 0; i <= LAST_FIELD && field; ++i) {
+    size = parseField(&lineBuf, &field, DELIMITER);
+
+    switch(i) {
+    case PROTOCOL:
+      memcpy(lineFields->protocol, field, size);
+      break;
+    case TIME:
+      lineFields->time = atoi(field);
+      break;
+    case TYPE:
+      lineFields->type = *field;
+      break;
+    case PEER_IP:
+      lineFields->peerIP = lineFields->prefix->ipToNetAddr(field);
+      break;
+    case PEER_AS:
+      lineFields->peerAS = atoi(field);
+      break;
+    case PREFIX:
+      if(lineFields->prefix) {
+	delete lineFields->prefix;
+      }
+      lineFields->prefix = new Prefix(field, size);
+      break;
+    case PATH:
+      lineFields->path = parseASpath(field, size);
+      //      printf("Parsed length %d\n", lineFields->path.length);
+      break;
+    default:
+      return 0;
+    };
+  }
+  return 1;
+}
+
+
+
+size_t parseField(char** lineBuf, char** field, char delimiter) {
+  size_t j;
+  *field = *lineBuf;
+
+  for(j = 0; **lineBuf != delimiter && **lineBuf != '\n' && **lineBuf; ++j) {
+    ++(*lineBuf);
+  }
+  **lineBuf = 0;
+  ++(*lineBuf);
+
+  return j;
+}
+
+ASpath parseASpath(char* ASpathString, size_t length) {
+  ASpath path;
+  path.length = 0;
+
+  int memLength = length / 3;
+  memLength = memLength ? memLength : 1;
+
+  assert( path.hop = (short*)malloc(memLength * sizeof(short)) );
+
+  // some stupid stuff to do with square brackets. 
+  // I should figure out why these are in the way.
+  if(*ASpathString == '[') {
+    return path;
+  }
+
+  // walk the string to find a token
+  while(*ASpathString != 0 && path.length < length) {
+    if(path.length >= memLength) {
+      fprintf(stderr, "Expanding memory\n");
+      memLength *= 2;
+      assert(path.hop = (short*)realloc(path.hop, memLength * sizeof(short)));
+    }
+
+    // store the token
+    path.hop[path.length++] = atoi(ASpathString);
+
+    // skip to the next token
+    do {
+      ++ASpathString;
+    }
+    while(*ASpathString != ' ' && *ASpathString != 0);
+
+    // avoiding the square brackets
+    if(*ASpathString != 0) {
+    //  do {
+      ++ASpathString;
+    //      }
+    //      while(*ASpathString == '[');
+      if(*ASpathString == '[') {
+	return path;
+      }
+    }
+  }
+  
+  // if, somehow, we wrote more elements than there were characters in the
+  // string, we're in deep trouble and should be punished
+  assert(path.length <= length);
+  assert(path.length <= memLength);
+
+  return path;
 }
 
 /* only works on one file at a time, must reach eof between files */
@@ -110,9 +257,7 @@ ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file) {
       eos = false;
       if(bzerror == BZ_STREAM_END) {
 	/* we've reached the end of the stream */
-	//	eol = true;  //???? //This needs to be fixed.
 	eos = true;
-	fprintf(stderr, "End of stream\n");
       }
       
       assert(bzerror == BZ_OK || eos);
