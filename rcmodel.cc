@@ -3,6 +3,7 @@
 #include <iostream>
 using namespace std;
 
+#include "doublelist.h"
 #include "hashtable.h"
 
 #define FILE_BUFFER_SIZE 2048
@@ -18,16 +19,14 @@ using namespace std;
 #define LAST_FIELD  6
 #define DELIMITER  '|'
 
+#define MAX_AS  65535
+
 HashTable* PrefixList;
 bool debug;
 
-// remove soon
-bool sourceOnly;
-long long int bogus;
-
-struct ASpath {
-  unsigned short length;
-  short* hop;
+struct fromAS {
+  unsigned short AS;
+  short refCount;
 };
 
 struct LineFields {
@@ -41,6 +40,7 @@ struct LineFields {
   // and others  
 };
 
+DoubleList<fromAS*>** intoAS = new DoubleList<fromAS*>*[MAX_AS];
 
 ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file);
 int parseLine(char* lineBuf, LineFields* lineFields);
@@ -48,6 +48,19 @@ size_t parseField(char** lineBuf, char** field, char delimiter);
 ASpath parseASpath(char* ASpathString, size_t length);
 
 int main(int argc, char* argv[]) {
+  PrefixList = new HashTable();
+
+  //  intoAS = new DoubleList<fromAS>*[MAX_AS];
+  for(int i = 0; i < MAX_AS; ++i) {
+    intoAS[i] = new DoubleList<fromAS*>();
+  }
+  
+  LineFields lineFields;  
+  lineFields.protocol = new char[10];
+  lineFields.prefix = NULL;
+
+  /* File stuff */
+
   FILE* file;
   BZFILE* bz2file;
   char* filePath;
@@ -56,39 +69,39 @@ int main(int argc, char* argv[]) {
   size_t nBytes;
   int bzerror;
 
-  LineFields lineFields;  
-  lineFields.protocol = new char[10];
-
   filePath = argv[1];
   file = fopen(filePath, "r");
 
   if(file) {
     bz2file = BZ2_bzReadOpen(&bzerror, file, 0, 0, 0, 0);
-    //    fprintf(stderr, "errno %d\n", errno);
-    /*    while(bzerror == BZ_OK) {
-	  nBytes = BZ2_bzRead(&bzerror, bz2file, lineBuf, FILE_BUFFER_SIZE);
-	  cout << lineBuf;
-	  }
-	  if(bzerror == BZ_STREAM_END) {
-	  BZ2_bzReadClose (&bzerror, bz2file);
-	  exit(0);
-	  }
-    */
+
     while(getline(&lineBuf, &nBytes, bz2file) > 0) {
       assert(parseLine(lineBuf, &lineFields));
 
-      printf("AS path length: %u\n", lineFields.path.length);
-      printf("AS path: ");
-      for(int k = 0; k < lineFields.path.length; ++k) {
-	printf("%d, ", lineFields.path.hop[k]);
+      //      if(lineFields.path.hop[0] != ) continue;
+      
+      if(PrefixList->hasMember(lineFields.prefix)) {
+	lineFields.prefix = PrefixList->getMember(lineFields.prefix);
       }
-      printf("\n");
+      else {
+	PrefixList->insert(lineFields.prefix);
+      }
+
+      //      lineFields.prefix->addPath(lineFields.path.length, lineFields.path.hop);
+
+      lineFields.prefix = NULL;
+
+      //printf("AS path length: %u\n", lineFields.path.length);
+      //  printf("AS path: ");
+      //  for(int k = 0; k < lineFields.path.length; ++k) {
+      //	printf("%d, ", lineFields.path.hop[k]);
+      //      }
+      //      printf("\n");
     }
   }
  
 
   fprintf(stderr, "\nDone.\n");
-  //  cerr << "I failed!" << endl;
 }
 
 int parseLine(char* lineBuf, LineFields* lineFields) {
@@ -169,9 +182,12 @@ ASpath parseASpath(char* ASpathString, size_t length) {
       assert(path.hop = (short*)realloc(path.hop, memLength * sizeof(short)));
     }
 
-    // store the token
-    path.hop[path.length++] = atoi(ASpathString);
-
+    // compare the token to the previous token
+    if(path.hop[path.length - 1] != atoi(ASpathString)) {
+      // store the token
+      path.hop[path.length++] = atoi(ASpathString);
+    }
+    
     // skip to the next token
     do {
       ++ASpathString;

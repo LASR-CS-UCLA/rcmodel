@@ -100,20 +100,4 @@ bool AS::operator==(const AS& right) const {
   return (right.ASnumber == ASnumber);
 }
 
-bool AS::isFiltered(Prefix* source, Prefix* destination, AS* prevHop) {
-  if(!isAsipre) {
-    return false;
-  }
-
-  bool filtered = true;
-
-  for(int i = 0; i < source->numSourceASs && filtered; ++i) {
-    if(destination->isLegit(source->sourceASs[i] , this, prevHop)) {
-      filtered = false;
-    }
-  }
-
-  return filtered;
-}
-
 #endif//AS_CC
