@@ -7,7 +7,7 @@
 // Licensing of this source code is not yet determined. Copying,
 // publication, or redistribution in any form is strictly prohibited.
 //
-// $Id: redblack.tcc,v 1.3 2003/08/20 21:39:05 matt Exp $
+// $Id: redblack.tcc,v 1.4 2003/08/27 01:12:34 matt Exp $
 //------------------------------------------------------------------------
 /*!
   \file   include/redblack.tcc
@@ -136,6 +136,7 @@ RedBlackTree<T, compare_func>::RedBlackTree() :
   count_(0),
   root_(&rbnode<T>::sentinel)
 {
+  compare = new compare_func();
 }
 
 //------------------------------------------------------------------------
@@ -144,6 +145,7 @@ template<class T, class compare_func>
 RedBlackTree<T, compare_func>::~RedBlackTree()
 {
   destroy();
+  delete compare;
 }
 
 //------------------------------------------------------------------------
@@ -160,6 +162,8 @@ RedBlackTree<T, compare_func>::RedBlackTree(const RedBlackTree &src)
     root_ = &rbnode_t::sentinel;
     count_ = 0;
   }
+  
+  compare = new compare_func();
 }
 
 //------------------------------------------------------------------------
@@ -257,7 +261,7 @@ RedBlackTree<T, compare_func>::traverse(bool insert, T *key)
   while (!x->null() && found == false) {
     y = x;
     assert(x->dataptr_ != (T *) NULL);
-    cmp = compare_func()(key, x->dataptr_);
+    cmp = compare->operator()(key, x->dataptr_);
     if (cmp < 0)
       x = x->left();
     else if (cmp > 0)
@@ -277,7 +281,7 @@ RedBlackTree<T, compare_func>::traverse(bool insert, T *key)
   } else {
     assert(z->dataptr_ != (T *) NULL);
     assert(y->dataptr_ != (T *) NULL);
-    if (compare_func()(z->dataptr_, y->dataptr_) < 0)
+    if (compare->operator()(z->dataptr_, y->dataptr_) < 0)
       y->left(z);
     else
       y->right(z);
@@ -367,7 +371,7 @@ RedBlackTree<T, compare_func>::const_traverse(const T *key) const
   /* walk x down the tree */
   while (!x->null()) {
     assert(x->dataptr_ != (T *) NULL);
-    cmp = compare_func()(key, x->dataptr_);
+    cmp = compare->operator()(key, x->dataptr_);
     if (cmp < 0)
       x = x->left();
     else if (cmp > 0)
@@ -675,7 +679,7 @@ RedBlackTree<T, compare_func>::lookup_internal(RBLookupMode mode,
   /* walk x down the tree */
   while(!x->null() && found == false) {
     y=x;
-    cmp = compare_func()(key, x->dataptr_);
+    cmp = compare->operator()(key, x->dataptr_);
     if (cmp < 0)
       x=x->left();
     else if (cmp > 0)

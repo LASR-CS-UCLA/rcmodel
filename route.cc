@@ -26,11 +26,15 @@ Route::Route(Prefix* prefix, AS peerAS) {
 }
 
 Route::~Route() {
-  delete prefix;
-  prefix = NULL;
+  if(prefix) {
+    delete prefix;
+    prefix = NULL;
+  }    
 
-  delete path;
-  path = NULL;
+  if(path) {
+    delete path;
+    path = NULL;
+  }
 }
 
 void Route::setRoute(Prefix* prefix, Path* path) {

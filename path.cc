@@ -2,6 +2,7 @@
 #define PATH_CC
 
 #include <stdlib.h>
+#include <stdio.h>
 #include <assert.h>
 
 #include "dmalloc_new.h"
@@ -39,7 +40,7 @@ Path::Path(Path* path) {
 }
 
 Path::~Path() {
-  if(hops && hops != (void*)0xc5c5c5c5) {
+  if(hops) {
     delete[] hops;
   }
   hops = NULL;

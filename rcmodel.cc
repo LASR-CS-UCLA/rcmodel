@@ -3,10 +3,7 @@
 #include <iostream>
 using namespace std;
 
-#ifdef WITH_DMALLOC
 #include "dmalloc_new.h"
-
-#endif
 
 #include "path.h"
 #include "route.h"
@@ -112,7 +109,7 @@ int main(int argc, char* argv[]) {
 	  if(tempPath != candidatePath) {
 	    tempPath->refCount++;
 	    
-	    fprintf(stderr, "Deleting 0x%x at line 115\n", (int)candidatePath);
+	    //	    fprintf(stderr, "Deleting 0x%x at line 115\n", (int)candidatePath);
 	    delete candidatePath;
 	  }
 
@@ -125,18 +122,15 @@ int main(int argc, char* argv[]) {
 	    lineFields.prefix = NULL;
 	  }
 	  else {
-	    fprintf(stderr, "Deleting 0x%x at line 128\n", (int)candidateRoute);
+	    //	    fprintf(stderr, "Deleting 0x%x at line 128\n", (int)candidateRoute);
 	    delete candidateRoute;
 
-	    fprintf(stderr, "%x\n", (int)lineFields.path);
-	    fprintf(stderr, lineFields.path->toString());
-
-	    fprintf(stderr, "Deleting 0x%x at line 134\n", (int)lineFields.path);
-	    delete lineFields.path;
+	    //	    fprintf(stderr, "Deleting 0x%x at line 134\n", (int)lineFields.path);
+	    //	    delete lineFields.path;
 	    lineFields.path = NULL;
 
-	    fprintf(stderr, "Deleting 0x%x at line 138\n", (int)lineFields.prefix);
-	    delete lineFields.prefix;
+	    //	    fprintf(stderr, "Deleting 0x%x at line 138\n", (int)lineFields.prefix);
+	    //	    delete lineFields.prefix;
 	    lineFields.prefix = NULL;
 	  }
 	  
@@ -157,11 +151,11 @@ int main(int argc, char* argv[]) {
 	      tempPath->refCount--;
 	    }
 	    else {
-	      fprintf(stderr, "RefCount would be negative, skipping.\n");
+	      //	      fprintf(stderr, "RefCount would be negative, skipping.\n");
 	    }
 	  }
 	  else {
-	    fprintf(stderr, "Attempting to remove nonexistent path.\n");
+	    //	    fprintf(stderr, "Attempting to remove nonexistent path.\n");
 	  }
 	  
 	  break;
@@ -177,17 +171,19 @@ int main(int argc, char* argv[]) {
       }
     }
 
-    printf("Eternal Paths: %d\nInstantaneous Routes: %d\n",
+    printf("Eternal Paths: %d\nInstantaneous Paths: %d\n",
 	   PathTree->count(), 
 	   0);
     
+    fclose(file);
+    BZ2_bzReadClose(&bzerror, bz2file);
   }
 
   fprintf(stderr, "\nDone.\n");
 }
 
 int parseLine(char* lineBuf, LineFields* lineFields) {
-  char* field;
+  char* field = lineBuf;
   size_t size;
 
   for(int i = 0; i <= LAST_FIELD && field; ++i) {
@@ -211,14 +207,12 @@ int parseLine(char* lineBuf, LineFields* lineFields) {
       break;
     case PREFIX:
       if(lineFields->prefix) {
-	fprintf(stderr, "Deleting 0x%x at line 214\n", (int)lineFields->prefix);
 	delete lineFields->prefix;
       }
       lineFields->prefix = _NEW Prefix(field, size);
       break;
     case PATH:
       if(lineFields->path) {
-	fprintf(stderr, "Deleting 0x%x at line 221\n", (int)lineFields->path);
 	delete lineFields->path;
       }
       lineFields->path = parseASpath(field, size);

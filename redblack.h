@@ -1,7 +1,7 @@
 //-*- mode: C++ -*- ------------------------------------------------------
 // Red-black tree header
 //
-// $Id: redblack.h,v 1.2 2003/08/20 21:39:05 matt Exp $
+// $Id: redblack.h,v 1.3 2003/08/27 01:12:34 matt Exp $
 //------------------------------------------------------------------------
 /*!
   \file   include/redblack.h
@@ -231,6 +231,9 @@ private:
     The count is incremented upon insertion, decremented upon removal.
    */
   int			count_;
+
+  //! Comparison function object
+  compare_func         *compare;
 
   //! Tree root
   rbnode_t	       *root_;

@@ -9,6 +9,8 @@ class Prefix;
 class Route {
  public:
   Route();
+  Route(Route* route);
+  Route(Route& route);
   Route(Prefix* prefix, Path* path);
   Route(Prefix* prefix, AS peerAS);
   ~Route();
@@ -19,6 +21,7 @@ class Route {
   int operator++();
   int operator--();
   int operator()(const Route* lhs, const Route* rhs) const;
+  Route* operator=(const Route* rhs);
 
   char* toString();
 

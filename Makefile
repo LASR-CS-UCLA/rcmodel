@@ -10,7 +10,7 @@ SHELL	=	/bin/sh
 # for example, you can specify several options to the C++ compiler in
 # CXXFLAGS:
 #
-CXXFLAGS =	-ggdb -Wall -DWITH_DMALLOC=1 #-fguiding-decls #-pedantic
+CXXFLAGS =	-ggdb -Wall # -DWITH_DMALLOC=1 #-fguiding-decls #-pedantic
 LDFLAGS  =      -lbz2 -ldmalloc
 #
 # After defining the "standard" macros, it is often useful to define
