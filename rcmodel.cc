@@ -54,7 +54,6 @@ size_t parseField(char** lineBuf, char** field, char delimiter);
 Path* parseASpath(char* ASpathString, size_t length);
 
 int main(int argc, char* argv[]) {
-
   //  Prefix* tempPrefix = NULL;
   Route* tempRoute = NULL;
   Route* candidateRoute = NULL;
@@ -68,6 +67,8 @@ int main(int argc, char* argv[]) {
   lineFields.protocol = new char[10];
   lineFields.prefix = NULL;
   lineFields.path = NULL;
+
+  int instantPaths = 0;
 
   /* File stuff */
 
@@ -89,7 +90,7 @@ int main(int argc, char* argv[]) {
       bz2file = BZ2_bzReadOpen(&bzerror, file, 0, 0, 0, 0);
 
       while(getline(&lineBuf, &nBytes, bz2file) > 0) {
-	//	fprintf(stderr, lineBuf);
+	printf(lineBuf);
 	
 	assert(parseLine(lineBuf, &lineFields));
 
@@ -112,27 +113,25 @@ int main(int argc, char* argv[]) {
 
 	  /* if the pointers don't match, then the path was already in */
 	  /* the tree */
-	  if(tempPath && tempPath != candidatePath) {
+	  if(tempPath != candidatePath) {
 	    tempPath->refCount++;
 	    
 	    delete candidatePath;
 	  }
 	  else {
-	    candidatePath = NULL;
+	    instantPaths++;
 	  }
 
 	  /* set candidatePath to NULL so that we don't try to delete it */
 	  candidatePath = NULL;
 
-	  if(tempRoute && tempRoute != candidateRoute) {
-	    tempRoute->refCount++;
 
+	  if(tempRoute && tempRoute != candidateRoute) {
+	    tempRoute->replaceRoute(candidateRoute);
+	    
 	    delete candidateRoute;
 	  }
-	  else {
-	    candidateRoute = NULL;
-	  }
-	  
+
 	  candidateRoute = NULL;
 	  
 	  break;
@@ -141,20 +140,20 @@ int main(int argc, char* argv[]) {
 	  withdrawnRoute->setRoute(lineFields.prefix, lineFields.peerAS);
 	  tempRoute = EternalRoutes->lookup(EQUAL, withdrawnRoute);
 
-	  if(tempRoute) {
+	  if(tempRoute && tempRoute->active) {
+	    tempRoute->active = false;
+	    
 	    withdrawnPath->setPath(tempRoute->path);
-
+	    
 	    tempPath = PathTree->lookup(EQUAL, withdrawnPath);
+	    
+	    assert(tempPath->refCount);
+	    tempPath->refCount--;
+	    
+	    if(tempPath->refCount == 0) {
+	      instantPaths--;
+	    }
 
-	    if(tempPath->refCount > 0) {
-	      tempPath->refCount--;
-	    }
-	    else {
-	      // fprintf(stderr, "RefCount would be negative, skipping.\n");
-	    }
-	  }
-	  else {
-	    //  fprintf(stderr, "Attempting to remove nonexistent path.\n");
 	  }
 	  
 	  break;
@@ -170,13 +169,15 @@ int main(int argc, char* argv[]) {
       }
     }
 
-    printf("Eternal Paths: %d\nInstantaneous Paths: %d\n",
+    printf("Eternal Paths: \t\t%d\nInstantaneous Paths: \t%d\n",
 	   PathTree->count(), 
-	   0);
+	   instantPaths);
     
     fclose(file);
     BZ2_bzReadClose(&bzerror, bz2file);
   }
+
+  /* memory cleanup to mollify valgrind */
 
   // causes valgrind errors
   //  delete EternalRoutes;
@@ -246,10 +247,8 @@ int parseLine(char* lineBuf, LineFields* lineFields) {
 	delete lineFields->path;
       }
       lineFields->path = parseASpath(field, size);
-      /*      if(lineFields->path) {
-	      printf("Parsed length %d\n", lineFields->path->length);
-	}*/
       break;
+
     default:
       return 0;
     };

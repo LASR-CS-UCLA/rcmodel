@@ -15,11 +15,13 @@ class Route {
   Route(Prefix* prefix, AS peerAS);
   ~Route();
 
-  void setRoute(Prefix* prefix, Path* path);
+  void replaceRoute(Route* route);
+
+  //  void setRoute(Prefix* prefix, Path* path);
   void setRoute(Prefix* prefix, AS peerAS);
   
-  int operator++();
-  int operator--();
+  //  int operator++();
+  //  int operator--();
   int operator()(const Route* lhs, const Route* rhs) const;
   Route* operator=(const Route* rhs);
 
@@ -27,8 +29,7 @@ class Route {
 
   Prefix* prefix;
   Path* path;
-  
-  unsigned short refCount;
+  bool active;
 };
 
 #endif//ROUTE_H
