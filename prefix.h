@@ -8,12 +8,6 @@
 #include <stdio.h>
 #include <ctype.h>
 
-#include "hashtable.h"
-#include "paths.h"
-
-class Paths;
-class HashTable;
-
 class Prefix {
  public:
   Prefix();
@@ -46,7 +40,7 @@ class Prefix {
   unsigned int network;
   unsigned char length;
 
-  Paths* paths;
+  //  Paths* paths;
 
  private:
   char string[20];

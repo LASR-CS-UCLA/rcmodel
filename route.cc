@@ -1,6 +1,11 @@
 #ifndef ROUTE_CC
 #define ROUTE_CC
 
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "route.h"
+
 Route::Route() {
   prefix = 0;
   path = 0;
@@ -8,12 +13,12 @@ Route::Route() {
 }
 
 Route::Route(Prefix* prefix, Path* path) {
-  this.prefix = prefix;
-  this.path = path;
+  this->prefix = prefix;
+  this->path = path;
   refCount = 0;
 }
 
-~Route::Route() {
+Route::~Route() {
 }
 
 int Route::operator++() {
@@ -33,17 +38,18 @@ int Route::operator--() {
 }
 
 int Route::operator()(const Route* lhs, const Route* rhs) const {
-  if(lhs->path->hop[0] > rhs->path->hop[0]) {
+  if(lhs->path->hops[0] > rhs->path->hops[0]) {
     return 1;
   }
-  if(lhs->path->hop[0] < rhs->path->hop[0]) {
+  if(lhs->path->hops[0] < rhs->path->hops[0]) {
     return -1;
   }
   
-  return (lhs->prefix, rhs->prefix);
+  return lhs->prefix->operator()(lhs->prefix, rhs->prefix);
 }
 
-char* toString() {
+
+char* Route::toString() {
   char* string = new char[64];
   
   return string;

@@ -193,34 +193,35 @@ size_t parseField(char** lineBuf, char** field, char delimiter) {
   return j;
 }
 
-Path* parseASpath(char* ASpathString, size_t length) {
-  static short* tempHops;
-
-  Path* path;
+Path* parseASpath(char* ASpathString, size_t size) {
+  static unsigned short tempHopsLength = 8;
+  static AS* tempHops = (AS*)malloc(tempHopsLength * sizeof(AS));
+  assert(tempHops);
   
-  int memLength = length / 3;
-  memLength = memLength ? memLength : 1;
-
-  assert( tempHops = (short*)malloc(memLength * sizeof(short)) );
-
+  AS* hops = 0;
+  unsigned short length = 0;
+  
   // some stupid stuff to do with square brackets. 
   // I should figure out why these are in the way.
   if(*ASpathString == '[') {
-    return path;
+    hops = new AS[length];
+    memcpy(hops, tempHops, tempHopsLength * sizeof(AS));
+
+    return new Path(length, hops);
   }
 
   // walk the string to find a token
-  while(*ASpathString != 0 && path.length < length) {
-    if(path.length >= memLength) {
+  while(*ASpathString != 0 && length < size) {
+    if(length >= tempHopsLength) {
       fprintf(stderr, "Expanding memory\n");
-      memLength *= 2;
-      assert(path->hops = (short*)realloc(path->hops, memLength * sizeof(short)));
+      tempHopsLength *= 2;
+      assert(tempHops = (AS*)realloc(tempHops, tempHopsLength * sizeof(AS)));
     }
 
     // compare the token to the previous token
-    if(path.hop[path.length - 1] != atoi(ASpathString)) {
+    if(tempHops[length - 1] != atoi(ASpathString)) {
       // store the token
-      path.hop[path.length++] = atoi(ASpathString);
+      tempHops[length++] = atoi(ASpathString);
     }
     
     // skip to the next token
@@ -236,17 +237,23 @@ Path* parseASpath(char* ASpathString, size_t length) {
     //      }
     //      while(*ASpathString == '[');
       if(*ASpathString == '[') {
-	return path;
+	hops = new AS[length];
+	memcpy(hops, tempHops, tempHopsLength * sizeof(AS));
+	
+	return new Path(length, hops);
       }
     }
   }
   
   // if, somehow, we wrote more elements than there were characters in the
   // string, we're in deep trouble and should be punished
-  assert(path.length <= length);
-  assert(path.length <= memLength);
+  assert(length <= size);
+  assert(length <= tempHopsLength);
 
-  return path;
+  hops = new AS[length];
+  memcpy(hops, tempHops, tempHopsLength * sizeof(AS));
+
+  return new Path(length, hops);
 }
 
 /* only works on one file at a time, must reach eof between files */
@@ -299,7 +306,7 @@ ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file) {
 
       if(bzerror != BZ_OK && bzerror != BZ_STREAM_END) {
 	fprintf(stderr, "bzerror %d\n", bzerror);
-	fprintf(stderr, "errno %d\n", errno);
+	//	fprintf(stderr, "errno %d\n", errno);
 	BZ2_bzReadClose(&bzerror, bz2file);
 	exit(-2);
       }

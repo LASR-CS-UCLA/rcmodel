@@ -27,7 +27,7 @@ Prefix::Prefix(const Prefix& source) {
 }
 
 Prefix::~Prefix() {
-  delete paths;
+  //  delete paths;
 }
 
 
@@ -36,7 +36,7 @@ void Prefix::init() {
   network = 0;
   length = 0;
 
-  paths = new Paths();
+  //  paths = new Paths();
 
   memset(string, 0, 20);
 }

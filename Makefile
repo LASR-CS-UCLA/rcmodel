@@ -16,7 +16,7 @@ LDFLAGS  =      -lbz2
 # After defining the "standard" macros, it is often useful to define
 # helper macros.  For example:
 #
-OBJECTS = rcmodel.o hashtable.o prefix.o as.o paths.o route.o path.o
+OBJECTS = rcmodel.o prefix.o as.o paths.o route.o path.o
 
 #
 # The macro above defines the "object" files that will be part of the
@@ -59,8 +59,6 @@ rcmodel.o:	rcmodel.cc
 
 prefix.o:	prefix.h prefix.cc doublelist.h abstractlist.h node.h \
 		abstractlist.icc doublelist.icc node.icc
-
-hashtable.o:	hashtable.cc hashtable.h prefix.o
 
 as.o:		as.cc as.h
 

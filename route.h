@@ -1,7 +1,9 @@
 #ifndef ROUTE_H
 #define ROUTE_H
 
-class Path;
+#include "path.h"
+#include "prefix.h"
+
 class Prefix;
 
 class Route {
@@ -15,8 +17,8 @@ class Route {
   
   unsigned short refCount;
 
-  int operator++() const;
-  int operator--() const;
+  int operator++();
+  int operator--();
   int operator()(const Route* lhs, const Route* rhs) const;
 
   char* toString();

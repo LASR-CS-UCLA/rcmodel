@@ -1,18 +1,22 @@
 #ifndef PATH_H
 #define PATH_H
 
+typedef unsigned short AS;
+
 class Path {
  public:
   Path();
+  Path(unsigned short length, AS* hops);
   ~Path();
 
   bool operator==(const Path* rhs) const;
   bool operator!=(const Path* rhs) const;
+  //  int operator()(const Path* lhs, const Path* rhs) const;
 
   char* toString();
 
   unsigned short length;
-  short* hops;
+  AS* hops;
 };
 
 #endif//PATH_H
