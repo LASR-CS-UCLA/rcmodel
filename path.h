@@ -24,7 +24,7 @@ class Path {
 
   AS* hops;
   unsigned short length;
-  unsigned short refCount;
+  int refCount;
 
 };
 

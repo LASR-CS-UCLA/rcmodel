@@ -7,7 +7,7 @@
 // Licensing of this source code is not yet determined. Copying,
 // publication, or redistribution in any form is strictly prohibited.
 //
-// $Id: redblack.tcc,v 1.5 2003/08/28 01:29:49 matt Exp $
+// $Id: redblack.tcc,v 1.6 2003/09/03 00:18:01 matt Exp $
 //------------------------------------------------------------------------
 /*!
   \file   include/redblack.tcc
@@ -198,6 +198,7 @@ RedBlackTree<T, compare_func>::destroy()
 {
   destroy(root_);
   root_ = &rbnode<T>::sentinel;
+  count_ = 0;
 }
 
 //------------------------------------------------------------------------

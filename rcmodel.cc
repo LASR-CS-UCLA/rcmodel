@@ -13,6 +13,7 @@ using namespace std;
 #include "redblack.tcc"
 
 #define FILE_BUFFER_SIZE 2048
+#define PATH_BUF_SIZE      32
 
 #define PROTOCOL    0
 #define TIME        1
@@ -29,11 +30,18 @@ using namespace std;
 #define WITHDRAW   'W'
 #define TYPEB      'B'
 
-#define MAX_AS  65535
+#define JUNE        20030600
 
+#define MAX_AS      65535
+#define NUM_PEERS   28
+
+AS peers[] = { 1, 10876, 11608, 1221, 1239, 12956, 15290, 16150, 1668, 2493,
+	       2497, 267, 2905, 2914, 293, 3130, 3257, 3356, 3549, 3557,
+	       3561, 5511, 6539, 6939, 7018, 7911, 8121, 852 };
+ 
 RedBlackTree<Route, Route>* EternalRoutes = new RedBlackTree<Route, Route>();
 RedBlackTree<Path, Path>* PathTree = new RedBlackTree<Path, Path>();
-RedBlackTree<Path, Path>* EternalPaths = new RedBlackTree<Path, Path>();
+//RedBlackTree<Path, Path>* EternalPaths = new RedBlackTree<Path, Path>();
 
 bool debug;
 
@@ -53,6 +61,9 @@ int parseLine(char* lineBuf, LineFields* lineFields);
 size_t parseField(char** lineBuf, char** field, char delimiter);
 Path* parseASpath(char* ASpathString, size_t length);
 
+FILE* outputInit(char* outputFilePath, int nFiles, AS peer);
+void output(FILE* outputFile, char* filePath, int eternal, int instant);
+
 int main(int argc, char* argv[]) {
   //  Prefix* tempPrefix = NULL;
   Route* tempRoute = NULL;
@@ -69,6 +80,8 @@ int main(int argc, char* argv[]) {
   lineFields.path = NULL;
 
   int instantPaths = 0;
+  int eternalPaths = 0;
+  long long ops = 0;
 
   /* File stuff */
 
@@ -80,37 +93,57 @@ int main(int argc, char* argv[]) {
   size_t nBytes;
   int bzerror;
 
-  for(int i = 1; i < argc; ++i) {
-    fprintf(stderr, "\nProcessing file %d of %d\n", i , argc - 1);
-    
-    filePath = argv[i];
-    file = fopen(filePath, "r");
+  /* output stuff */
+  char* outputFilePath = new char[PATH_BUF_SIZE];
+  FILE* outputFile;
 
-    if(file) {
+  AS currentPeer;
+
+  for(int j = 0; j < NUM_PEERS; ++j) {
+    currentPeer = peers[j];
+
+    snprintf(outputFilePath, PATH_BUF_SIZE, "data.%d.out", currentPeer);
+    outputFile = outputInit(outputFilePath, argc - 1, currentPeer);
+
+    for(int i = 1; i < argc; ++i) {
+      filePath = argv[i];
+      fprintf(stderr, "\nProcessing \"%s\" (file %d of %d)\n",
+	      filePath, i , argc - 1);
+      
+      file = fopen(filePath, "r");
+      assert(file);
+      
       bz2file = BZ2_bzReadOpen(&bzerror, file, 0, 0, 0, 0);
-
+      
       while(getline(&lineBuf, &nBytes, bz2file) > 0) {
-	printf(lineBuf);
+	//printf(lineBuf);
 	
 	assert(parseLine(lineBuf, &lineFields));
-
+	
+	if(lineFields.peerAS != currentPeer) {
+	  continue;
+	}
+	else {
+	  ops++;
+	}
+	
 	switch(lineFields.type) {
 	case TYPEB:
 	case ANNOUNCE:
 	  /* build a candidate path from the parsed path */
 	  candidatePath = new Path(lineFields.path);
 	  candidateRoute = new Route(lineFields.prefix, lineFields.path);
-
+	  
 	  /* the deletion of candidateRoute will handle the deletion of */
 	  /* path and prefix */
-
+	  
 	  lineFields.path = NULL;
 	  lineFields.prefix = NULL;
 	  
 	  /* attempt to insert it into the path tree */
 	  tempPath = PathTree->insert(candidatePath);
 	  tempRoute = EternalRoutes->insert(candidateRoute);
-
+	  
 	  /* if the pointers don't match, then the path was already in */
 	  /* the tree */
 	  if(tempPath != candidatePath) {
@@ -119,27 +152,42 @@ int main(int argc, char* argv[]) {
 	    delete candidatePath;
 	  }
 	  else {
-	    instantPaths++;
+	    eternalPaths++;
 	  }
 
 	  /* set candidatePath to NULL so that we don't try to delete it */
 	  candidatePath = NULL;
 
-
+	  if(tempPath->refCount == 1) {
+	    instantPaths++;
+	  }
+	  
+	  assert(tempPath->refCount);
+	  
+	  
 	  if(tempRoute && tempRoute != candidateRoute) {
+	    if(tempRoute->active) {
+	      if(tempPath->operator()(tempRoute->path, candidateRoute->path)) {
+		tempPath = PathTree->lookup(EQUAL, tempRoute->path);
+
+		assert(tempPath->refCount);
+		tempPath->refCount--;
+	      }
+	    }
 	    tempRoute->replaceRoute(candidateRoute);
 	    
 	    delete candidateRoute;
-	  }
 
+	  }
+	  
 	  candidateRoute = NULL;
 	  
 	  break;
-
+	  
 	case WITHDRAW:
 	  withdrawnRoute->setRoute(lineFields.prefix, lineFields.peerAS);
 	  tempRoute = EternalRoutes->lookup(EQUAL, withdrawnRoute);
-
+	  
 	  if(tempRoute && tempRoute->active) {
 	    tempRoute->active = false;
 	    
@@ -147,17 +195,24 @@ int main(int argc, char* argv[]) {
 	    
 	    tempPath = PathTree->lookup(EQUAL, withdrawnPath);
 	    
-	    assert(tempPath->refCount);
-	    tempPath->refCount--;
-	    
-	    if(tempPath->refCount == 0) {
-	      instantPaths--;
+	    //	    assert(tempPath->refCount);
+	    if(tempPath->refCount) {
+	      tempPath->refCount--;
+	      
+	      if(tempPath->refCount == 0) {
+		instantPaths--;
+	      }
 	    }
-
+	    else {
+	      fprintf(stderr, "Path refCount would be negative, skipping.\n");
+	    }
+	    
+	    assert(tempPath->refCount >= 0);
+	    
 	  }
 	  
 	  break;
-
+	  
 	default:
 	  /* this should probably never happen */
 	  fprintf(stderr, "BGP UPDATE of type: %c.  Exiting.\n",
@@ -165,16 +220,33 @@ int main(int argc, char* argv[]) {
 	  exit(-10);
 	  break;
 	}
-
+	
       }
+      
+      //      output(outputFile, filePath, PathTree->count(), instantPaths);
+      output(outputFile, filePath, PathTree->count(), instantPaths);
+
+      fclose(file);
+      BZ2_bzReadClose(&bzerror, bz2file);
+
     }
 
-    printf("Eternal Paths: \t\t%d\nInstantaneous Paths: \t%d\n",
-	   PathTree->count(), 
-	   instantPaths);
+    fprintf(outputFile, "# Processed %lld lines relating to AS %d\n",
+	    ops, currentPeer);
+    fprintf(stderr, "# Processed %lld lines relating to AS %d\n",
+	    ops, currentPeer);
     
-    fclose(file);
-    BZ2_bzReadClose(&bzerror, bz2file);
+    fclose(outputFile);
+
+    EternalRoutes->destroy();
+    PathTree->destroy();
+
+    delete candidateRoute;
+    delete candidatePath;
+
+    ops = 0;
+    instantPaths = 0;
+    eternalPaths = 0;
   }
 
   /* memory cleanup to mollify valgrind */
@@ -183,8 +255,8 @@ int main(int argc, char* argv[]) {
   //  delete EternalRoutes;
   //  EternalRoutes = NULL;
 
-  delete EternalPaths;
-  EternalPaths = NULL;
+  //  delete EternalPaths;
+  //  EternalPaths = NULL;
 
   // causes valgrind errors
   //delete PathTree;
@@ -192,6 +264,9 @@ int main(int argc, char* argv[]) {
 
   free(lineBuf);
   lineBuf = NULL;
+
+  delete[] outputFilePath;
+  outputFilePath = NULL;
 
   withdrawnPath->hops = NULL;
   delete withdrawnPath;
@@ -211,6 +286,45 @@ int main(int argc, char* argv[]) {
   lineFields.prefix = NULL;
 
   fprintf(stderr, "\nDone.\n");
+}
+
+FILE* outputInit(char* outputFilePath, int nFiles, AS peer) {
+  FILE* outputFile = fopen(outputFilePath, "w");
+  
+  fprintf(outputFile, "# Processing %d files for AS %d\n", nFiles, peer);
+  
+  return outputFile;
+}
+
+void output(FILE* outputFile, char* inputFilePath, int eternal, int instant) {
+  char dateStr[10];
+  char hourStr[4];
+  char minStr[4];
+  
+  double time;
+  int i;
+
+  while(!isdigit(*inputFilePath)) {
+    inputFilePath++;
+  }
+  for(i = 0; *inputFilePath != '.'; ++i) {
+    dateStr[i] = *(inputFilePath++);
+  }
+  dateStr[i] = 0;
+  
+  hourStr[0] = *(++inputFilePath);
+  hourStr[1] = *(++inputFilePath);
+  hourStr[3] = 0;
+
+  minStr[0] = *(++inputFilePath);
+  minStr[1] = *(++inputFilePath);
+  minStr[3] = 0;
+
+  time = (atoi(dateStr) - JUNE) + (atoi(hourStr)/24.0) + (atoi(minStr)/1440.0);
+
+  fprintf(outputFile, "%f\t%d\t%d\n", time, eternal, instant);
+  printf("Eternal Paths: \t\t%d\nInstantaneous Paths: \t%d\n",
+	 eternal, instant);
 }
 
 int parseLine(char* lineBuf, LineFields* lineFields) {
@@ -255,7 +369,6 @@ int parseLine(char* lineBuf, LineFields* lineFields) {
   }
   return 1;
 }
-
 
 
 size_t parseField(char** lineBuf, char** field, char delimiter) {
