@@ -1,0 +1,52 @@
+#ifndef ROUTE_CC
+#define ROUTE_CC
+
+Route::Route() {
+  prefix = 0;
+  path = 0;
+  refCount = 0;
+}
+
+Route::Route(Prefix* prefix, Path* path) {
+  this.prefix = prefix;
+  this.path = path;
+  refCount = 0;
+}
+
+~Route::Route() {
+}
+
+int Route::operator++() {
+  if(refCount++ == 0) {
+    fprintf(stderr, "Reference count exceeded.  Exiting.\n%s", toString());
+    exit(-1);
+  }
+  return refCount;
+}
+
+int Route::operator--() {
+  if(--refCount == 0) {
+    fprintf(stderr, "Reference count is negative.  Exiting.\n%s", toString());
+    exit(-1);
+  }
+  return refCount;
+}
+
+int Route::operator()(const Route* lhs, const Route* rhs) const {
+  if(lhs->path->hop[0] > rhs->path->hop[0]) {
+    return 1;
+  }
+  if(lhs->path->hop[0] < rhs->path->hop[0]) {
+    return -1;
+  }
+  
+  return (lhs->prefix, rhs->prefix);
+}
+
+char* toString() {
+  char* string = new char[64];
+  
+  return string;
+}
+
+#endif//ROUTE_CC
