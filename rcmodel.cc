@@ -4,6 +4,7 @@
 using namespace std;
 
 #define HOPS
+#define PURGE
 
 #include "dmalloc_new.h"
 
@@ -35,6 +36,8 @@ using namespace std;
 
 #define JUNE        20030600
 
+#define PURGE_WINDOW 604800  //seconds == 7 days
+
 #define MAX_AS      65535
 #define NUM_PEERS   29
 
@@ -44,9 +47,10 @@ AS peers[] = { 1, 10876, 11608, 1221, 1239, 12956, 15290, 16150, 1668, 2493,
 
 
 RedBlackTree<Route, Route>* EternalRoutes = new RedBlackTree<Route, Route>();
-#ifndef HOPS
+#ifdef PATHS
 RedBlackTree<Path, Path>* PathTree = new RedBlackTree<Path, Path>();
-#else
+#endif
+#ifdef HOPS
 RedBlackTree<Interface, Interface>* HopTree = new RedBlackTree<Interface, Interface>();
 #endif
 
@@ -56,9 +60,17 @@ Interface* withdrawnIface = new Interface();
 
 bool debug;
 
+int cacheMiss = 0;
+int nPurged = 0;
+int nStale = 0;
+
+int totalCacheMisses = 0;
+int totalPurged = 0;
+
+
 struct LineFields {
   char* protocol;
-  int time;
+  unsigned int time;
   char type;
   int peerIP;
   short peerAS;
@@ -73,7 +85,9 @@ size_t parseField(char** lineBuf, char** field, char delimiter);
 Path* parseASpath(char* ASpathString, size_t length);
 
 void addHops(Path* path);
-void removeHops(Path* path);
+void removeHops(Path* path, unsigned int timestamp);
+
+void purge(unsigned int timestamp);
 
 FILE* outputInit(char* outputFilePath, int nFiles, AS peer);
 void output(FILE* outputFile, char* filePath, int eternal, int instant);
@@ -84,7 +98,7 @@ int main(int argc, char* argv[]) {
   Route* candidateRoute = NULL;
   Route* withdrawnRoute = new Route();
 
-#ifndef HOPS
+#ifdef PATHS
   Path* tempPath = NULL;
 #endif
   Path* candidatePath = NULL;
@@ -149,9 +163,11 @@ int main(int argc, char* argv[]) {
   //  FILE* pairs = fopen("pairs", "w");
 
   AS currentPeer;
+  unsigned int currentTime;
 
   for(int j = 0; j < NUM_PEERS; ++j) {
     currentPeer = peers[j];
+    currentTime = 0;
 
     snprintf(outputFilePath, PATH_BUF_SIZE, "data.%d.out", currentPeer);
     outputFile = outputInit(outputFilePath, argc - 1, currentPeer);
@@ -186,9 +202,10 @@ int main(int argc, char* argv[]) {
 	  /* build a candidate path from the parsed path */
 	  candidateRoute = new Route(lineFields.prefix, lineFields.path);
 
-#ifndef HOPS
+#ifdef PATHS
 	  candidatePath = new Path(lineFields.path);
-#else
+#endif
+#ifdef HOPS
 	  addHops(lineFields.path);
 #endif
 
@@ -200,7 +217,7 @@ int main(int argc, char* argv[]) {
 	  
 	  /* attempt to insert it into the path tree */
 	  tempRoute = EternalRoutes->insert(candidateRoute);
-#ifndef HOPS
+#ifdef PATHS
 	  tempPath = PathTree->insert(candidatePath);
 	  
 	  /* if the pointers don't match, then the path was already in */
@@ -222,18 +239,18 @@ int main(int argc, char* argv[]) {
 	  }
 	  
 	  assert(tempPath->refCount > 0);
-	  
 #endif	  
 	  
 	  if(tempRoute && tempRoute != candidateRoute) {
 	    if(tempRoute->active) {
-#ifndef HOPS
+#ifdef PATHS
 	      tempPath = PathTree->lookup(EQUAL, tempRoute->path);
 
 	      assert(tempPath->refCount);
 	      tempPath->refCount--;
-#else
-	      removeHops(tempRoute->path);
+#endif
+#ifdef HOPS
+	      removeHops(tempRoute->path, lineFields.time);
 #endif
 
 	    }
@@ -253,8 +270,7 @@ int main(int argc, char* argv[]) {
 	  if(tempRoute && tempRoute->active) {
 	    tempRoute->active = false;
 	    
-	    //	    withdrawnPath->setPath(tempRoute->path);
-#ifndef HOPS    
+#ifdef PATHS
 	    tempPath = PathTree->lookup(EQUAL, tempRoute->path);
 	    
 	    assert(tempPath->refCount);
@@ -270,8 +286,9 @@ int main(int argc, char* argv[]) {
 	    //	    }
 	    
 	    assert(tempPath->refCount >= 0);
-#else
-	    removeHops(tempRoute->path);
+#endif
+#ifdef HOPS
+	    removeHops(tempRoute->path, lineFields.time);
 #endif	    
 	  }
 	  
@@ -290,7 +307,14 @@ int main(int argc, char* argv[]) {
       fooLast = foo;
       foo = 0;
 
-#ifndef HOPS
+#ifdef PURGE
+      purge(lineFields.time - PURGE_WINDOW);
+
+      totalCacheMisses += cacheMiss;
+      totalPurged += nPurged;
+#endif
+
+#ifdef PATHS
       RedBlackTree<Path, Path>::rbnode_t* current = PathTree->first();
       for(int i = 0; i < PathTree->count(); ++i) {
 	if(current->value()->refCount > 0) {
@@ -298,7 +322,8 @@ int main(int argc, char* argv[]) {
 	}
 	current = PathTree->successor(current);
       }
-#else
+#endif
+#ifdef HOPS
       RedBlackTree<Interface, Interface>::rbnode_t* current = HopTree->first();
       for(int i = 0; i < HopTree->count(); ++i) {
 	if(current->value()->refCount > 0) {
@@ -311,12 +336,13 @@ int main(int argc, char* argv[]) {
       fooDiff = foo - fooLast;
 
 
-#ifndef HOPS
+#ifdef PATHS
       fooPercent = 100.0 - 100.0 * (foo * 1.0 / PathTree->count() * 1.0);
 
       output(outputFile, filePath, PathTree->count(), foo);
       fprintf(stderr, "Debug:\neternal:\t%d\ninstant:\t%d\ncount:\t%d\nwalk:\t%d\t%+d\npercent:%f\n", eternalPaths, instantPaths, PathTree->count(), foo, fooDiff, fooPercent);
-#else
+#endif
+#ifdef HOPS
       fooPercent = 100.0 - 100.0 * (foo * 1.0 / HopTree->count() * 1.0);
 
       output(outputFile, filePath, HopTree->count(), foo);
@@ -326,6 +352,14 @@ int main(int argc, char* argv[]) {
       fclose(file);
       fflush(outputFile);
       BZ2_bzReadClose(&bzerror, bz2file);
+
+#ifdef PURGE
+      fprintf(stderr, "Cache Misses:\t%d\nPurged:\t\t%d\nStale:\t\t%d\nTotal Misses:\t%d\nTotal Purges:\t%d\n", cacheMiss, nPurged, nStale, totalCacheMisses, totalPurged);
+
+      cacheMiss = 0;
+      nPurged = 0;
+      nStale = 0;
+#endif
     }
 
     fprintf(outputFile, "# Processed %lld lines relating to AS %d\n",
@@ -339,9 +373,10 @@ int main(int argc, char* argv[]) {
     delete candidateRoute;
     delete candidatePath;
 
-#ifndef HOPS
+#ifdef PATHS
     PathTree->destroy();
-#else
+#endif
+#ifdef HOPS
     /*    RedBlackTree<Interface, Interface>::rbnode_t* current = HopTree->first();
 	  RedBlackTree<Interface, Interface>::rbnode_t* last = HopTree->last();
 
@@ -404,6 +439,26 @@ int main(int argc, char* argv[]) {
   fprintf(stderr, "\nDone.\n");
 }
 
+#ifdef PURGE
+void purge(unsigned int time) {
+  RedBlackTree<Interface, Interface>::rbnode_t* current = HopTree->first();
+  for(int i = 0; i < HopTree->count(); ++i) {
+    tempIface = current->value();
+    if(tempIface->refCount <= 0 && ! tempIface->purged) { 
+      if(tempIface->timestamp < time) {
+	
+	current->value()->purged = true;
+	nPurged++;
+      }
+      else {
+	nStale++;
+      }
+    }
+    current = HopTree->successor(current);
+  }
+}
+#endif
+
 #ifdef HOPS
 void addHops(Path* path) {
   for(int i = 1; i < path->length; ++i) {
@@ -411,20 +466,27 @@ void addHops(Path* path) {
 
     tempIface = HopTree->insert(candidateIface);
     tempIface->refCount++;
-    
+
     if(tempIface != candidateIface) {
       delete candidateIface;
+      
+      if(tempIface->purged) {
+	cacheMiss++;
+
+	tempIface->purged = false;
+      }
     }
   }
 }
 
-void removeHops(Path* path) {
+void removeHops(Path* path, unsigned int timestamp) {
   for(int i = 1; i < path->length; ++i) {
     withdrawnIface->setIface(path->hops[i-1], path->hops[i]);
     tempIface = HopTree->lookup(EQUAL, withdrawnIface);
     
     assert(tempIface->refCount);
     tempIface->refCount--;
+    tempIface->timestamp = timestamp;
   }
 }
 #endif
@@ -469,7 +531,8 @@ void output(FILE* outputFile, char* inputFilePath, int eternal, int instant) {
     time -= 70;
   }
 
-  fprintf(outputFile, "%f\t%d\t%d\n", time, eternal, instant);
+  fprintf(outputFile, "%f\t%d\t%d\t%d\t%d\t%d\n", 
+	  time, eternal, instant, cacheMiss, nPurged, nStale);
 }
 
 int parseLine(char* lineBuf, LineFields* lineFields) {

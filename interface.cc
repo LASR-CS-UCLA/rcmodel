@@ -7,12 +7,16 @@ Interface::Interface() {
   from = 0;
   to = 0;
   refCount = 0;
+  timestamp = 0;
+  purged = false;
 }
 
 Interface::Interface(AS from, AS to) {
   this->from = from;
   this->to = to;
   refCount = 0;
+  timestamp = 0;
+  purged = false;
 }
 
 Interface::~Interface() {
@@ -22,6 +26,8 @@ void Interface::setIface(AS from, AS to) {
   this->from = from;
   this->to = to;
   refCount = 0;
+  timestamp = 0;
+  purged = false;
 }
 
 int Interface::operator()(const Interface* lhs, const Interface* rhs) const {

@@ -16,6 +16,9 @@ class Interface {
   AS to;
 
   int refCount;
+
+  unsigned int timestamp;
+  bool purged;
 };
 
 #endif//INTERFACE_H
