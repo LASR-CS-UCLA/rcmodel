@@ -33,10 +33,10 @@ using namespace std;
 #define JUNE        20030600
 
 #define MAX_AS      65535
-#define NUM_PEERS   28
+#define NUM_PEERS   29
 
 AS peers[] = { 1, 10876, 11608, 1221, 1239, 12956, 15290, 16150, 1668, 2493,
-	       2497, 267, 2905, 2914, 293, 3130, 3257, 3356, 3549, 3557,
+	       2497, 267, 286, 2905, 2914, 293, 3130, 3257, 3356, 3549, 3557,
 	       3561, 5511, 6539, 6939, 7018, 7911, 8121, 852 };
  
 RedBlackTree<Route, Route>* EternalRoutes = new RedBlackTree<Route, Route>();
@@ -82,6 +82,11 @@ int main(int argc, char* argv[]) {
   int instantPaths = 0;
   int eternalPaths = 0;
   long long ops = 0;
+
+  int foo = 0;
+  int fooLast = 0;
+  int fooDiff = 0;
+  double fooPercent = 0;
 
   /* File stuff */
 
@@ -162,22 +167,21 @@ int main(int argc, char* argv[]) {
 	    instantPaths++;
 	  }
 	  
-	  assert(tempPath->refCount);
+	  assert(tempPath->refCount > 0);
 	  
 	  
 	  if(tempRoute && tempRoute != candidateRoute) {
 	    if(tempRoute->active) {
-	      if(tempPath->operator()(tempRoute->path, candidateRoute->path)) {
-		tempPath = PathTree->lookup(EQUAL, tempRoute->path);
+	      //	      if(tempPath->operator()(tempRoute->path, candidateRoute->path)) {
+	      tempPath = PathTree->lookup(EQUAL, tempRoute->path);
 
-		assert(tempPath->refCount);
-		tempPath->refCount--;
-	      }
+	      assert(tempPath->refCount);
+	      tempPath->refCount--;
+	      //	      }
 	    }
 	    tempRoute->replaceRoute(candidateRoute);
 	    
 	    delete candidateRoute;
-
 	  }
 	  
 	  candidateRoute = NULL;
@@ -223,10 +227,26 @@ int main(int argc, char* argv[]) {
 	
       }
       
-      //      output(outputFile, filePath, PathTree->count(), instantPaths);
-      output(outputFile, filePath, PathTree->count(), instantPaths);
+      fooLast = foo;
+      foo = 0;
+
+      RedBlackTree<Path, Path>::rbnode_t* current = PathTree->first();
+      for(int i = 0; i < PathTree->count(); ++i) {
+	if(current->value()->refCount > 0) {
+	  ++foo;
+	}
+	current = PathTree->successor(current);
+      }
+
+      fooDiff = foo - fooLast;
+      fooPercent = 100.0 - 100.0 * (foo * 1.0 / eternalPaths * 1.0);
+
+      output(outputFile, filePath, PathTree->count(), foo);
+
+      fprintf(stderr, "Debug:\neternal:\t%d\ninstant:\t%d\ncount:\t%d\nwalk:\t%d\t%+d\npercent:%f\n", eternalPaths, instantPaths, PathTree->count(), foo, fooDiff, fooPercent);
 
       fclose(file);
+      fflush(outputFile);
       BZ2_bzReadClose(&bzerror, bz2file);
 
     }
@@ -323,8 +343,6 @@ void output(FILE* outputFile, char* inputFilePath, int eternal, int instant) {
   time = (atoi(dateStr) - JUNE) + (atoi(hourStr)/24.0) + (atoi(minStr)/1440.0);
 
   fprintf(outputFile, "%f\t%d\t%d\n", time, eternal, instant);
-  printf("Eternal Paths: \t\t%d\nInstantaneous Paths: \t%d\n",
-	 eternal, instant);
 }
 
 int parseLine(char* lineBuf, LineFields* lineFields) {

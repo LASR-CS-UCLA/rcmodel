@@ -63,17 +63,13 @@ void Path::setPath(Path* path) {
   refCount = path->refCount;
 }
 
-bool Path::operator==(const Path* rhs) const {
-  assert(false);
-  return false;
-}
-
-bool Path::operator!=(const Path* rhs) const {
-  assert(false);
-  return false;
-}
-
 int Path::operator()(const Path* lhs, const Path* rhs) const {
+  if(lhs->length > rhs->length) {
+    return 1;
+  }
+  if(lhs->length < rhs->length) {
+    return -1;
+  }
   for(int i = 0; i < lhs->length && i < rhs->length; ++i) {
     if(lhs->hops[i] > rhs->hops[i]) {
       return 1;
@@ -81,12 +77,6 @@ int Path::operator()(const Path* lhs, const Path* rhs) const {
     if(lhs->hops[i] < rhs->hops[i]) {
       return -1;
     }
-  }
-  if(lhs->length > rhs->length) {
-    return 1;
-  }
-  if(lhs->length < rhs->length) {
-    return -1;
   }
   return 0;
 }
