@@ -16,7 +16,7 @@ using namespace std;
 #include "redblack.tcc"
 
 #define FILE_BUFFER_SIZE 2048
-#define PATH_BUF_SIZE      32
+#define PATH_BUF_SIZE    1024
 
 #define PROTOCOL    0
 #define TIME        1
@@ -102,6 +102,34 @@ int main(int argc, char* argv[]) {
   int fooDiff = 0;
   double fooPercent = 0;
 
+  /* Arg stuff */
+
+  FILE* argFile = NULL;
+  argFile = fopen(argv[1], "r");
+  assert(argFile);
+
+  int nArgs = 0;
+  int argListSize = 1;
+
+  char* argPath = new char[PATH_BUF_SIZE];
+  char** argList = (char**)malloc(argListSize * sizeof(char*));
+
+  while((argPath = fgets(argPath, PATH_BUF_SIZE, argFile))) {
+    argList[nArgs++] = argPath;
+    
+    while(*argPath && *argPath != EOF && *argPath != '\n') {
+      ++argPath;
+    }
+    *argPath = 0;
+
+    argPath = new char[PATH_BUF_SIZE];
+
+    if(nArgs >= argListSize) {
+      argListSize *= 2;
+      argList = (char**)realloc(argList, argListSize * sizeof(char*));
+    }
+  }
+
   /* File stuff */
 
   FILE* file;
@@ -124,10 +152,12 @@ int main(int argc, char* argv[]) {
     snprintf(outputFilePath, PATH_BUF_SIZE, "data.%d.out", currentPeer);
     outputFile = outputInit(outputFilePath, argc - 1, currentPeer);
 
-    for(int i = 1; i < argc; ++i) {
-      filePath = argv[i];
+    //    for(int i = 1; i < argc; ++i) {
+      //      filePath = argv[i];
+    for(int i = 0; i < argListSize; ++i) {
+      filePath = argList[i];
       fprintf(stderr, "\nProcessing \"%s\" (file %d of %d)\n",
-	      filePath, i , argc - 1);
+	      filePath, i , argListSize);
       
       file = fopen(filePath, "r");
       assert(file);
@@ -590,7 +620,6 @@ ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file) {
 
   while(!eol) {
     if(lookaheadBuf == lookaheadPtr) {
-      //      fprintf(stderr, "Reading from bz2file...");
       nBytes = BZ2_bzRead(&bzerror, bz2file, lookaheadBuf, FILE_BUFFER_SIZE);
       
       /* call that tries to get more file after eos has been reached */
@@ -600,11 +629,10 @@ ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file) {
 
       if(bzerror != BZ_OK && bzerror != BZ_STREAM_END) {
 	fprintf(stderr, "bzerror %d\n", bzerror);
-	//	fprintf(stderr, "errno %d\n", errno);
+
 	BZ2_bzReadClose(&bzerror, bz2file);
 	exit(-2);
       }
-      //      fprintf(stderr, " read %d bytes\n", nBytes);
 
       eos = false;
       if(bzerror == BZ_STREAM_END) {
@@ -618,11 +646,10 @@ ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file) {
     /* start couting the number of bytes to copy */
     nBytesToCopy = 0;
     /* as long as we have fewer bytes to copy than we just read */
-    //    fprintf(stderr, "Searching for eol...");
+
     while(nBytesToCopy < nBytes && !eol) {
       /* check for end of line */
       if(*lookaheadPtr == '\n') {
-	//	fprintf(stderr, " found eol");
 	eol = true;
       }
       ++nBytesToCopy;
@@ -630,8 +657,6 @@ ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file) {
     }
 
     eol |= eos;
-
-    //    fprintf(stderr, "\n%d bytes to copy\n", nBytesToCopy);
 
     /* adjust the number of bytes remaning in the buffer */
     nBytes -= nBytesToCopy;
@@ -644,18 +669,15 @@ ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file) {
       lookaheadPtr = lookaheadBuf;
     }
 
-    //    fprintf(stderr, "Checking for available line buffer space...");
-    //    fprintf(stderr, "\n%d bytes available", *lineBufSize - (linePtrCur - *linePtr));
     /* check to see if we have enough room in the line buffer */
     /* including an extra byte for null termination, if needed */
     if( (linePtrCur + nBytesToCopy) >= (*linePtr + *lineBufSize) ) {
       fprintf(stderr, "Growing the line buffer.\n");
-      //      fprintf(stderr, "%s\n", *linePtr);
+
       /* allocate as necessary */
-      //      fprintf(stderr, "%d bytes to copy\n", nBytesToCopy);
       *lineBufSize += 2 * nBytesToCopy;
       assert(*linePtr = (char*)realloc(*linePtr, *lineBufSize));
-      //      fprintf(stderr, "%s\n", *linePtr);
+
       fprintf(stderr, "Line buffer is now %d bytes.\n", *lineBufSize);
     }
     
