@@ -14,6 +14,7 @@ class Path {
   ~Path();
 
   void setPath(AS peerAS);
+  void setPath(Path* path);
 
   bool operator==(const Path* rhs) const;
   bool operator!=(const Path* rhs) const;

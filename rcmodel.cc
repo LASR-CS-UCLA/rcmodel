@@ -62,6 +62,7 @@ int main(int argc, char* argv[]) {
 
   Path* tempPath = NULL;
   Path* candidatePath = NULL;
+  Path* withdrawnPath = new Path();
     
   LineFields lineFields;  
   lineFields.protocol = new char[10];
@@ -92,12 +93,11 @@ int main(int argc, char* argv[]) {
 	
 	switch(lineFields.type) {
 	case ANNOUNCE:
-	  candidateRoute = new Route(lineFields.prefix, lineFields.path);
-	  candidatePath = new Path(lineFields.path);
+	  /*   candidateRoute = new Route(lineFields.prefix, lineFields.path);
 
 	  //  fprintf(stderr, "Announcing route for prefix %s from AS %d\n",
 	  //  lineFields.prefix->toString(), lineFields.path->hops[0]);
-
+	  
 	  tempRoute = RouteTree->lookup(EQUAL, candidateRoute);
 
 	  if(tempRoute) {
@@ -106,45 +106,61 @@ int main(int argc, char* argv[]) {
 
 	    delete candidateRoute;
 	    candidateRoute = NULL;
-	  }
-	  else {
+	    }
+	    else {
 	    RouteTree->insert(candidateRoute);
 	    //	    fprintf(stderr, "Inserting route for prefix %s from AS %d\n",
 	    //    candidateRoute->prefix->toString(), 
 	    //    candidateRoute->path->hops[0]);
 
 	    tempRoute = new Route(lineFields.prefix, lineFields.path);
-	  }
-
-	  tempPath = PathTree->insert(candidatePath);
-
-	  if(tempPath == candidatePath) {
-	    candidatePath = NULL;
-	  }
-	  else {
-	    tempPath->refCount++;
-	  }
+	    }
 
 	  //	  EternalRoutes->insert(tempRoute);
 
 	  //	  EternalPaths->insert();
-	  
+
 	  lineFields.prefix = NULL;
-	  lineFields.path = NULL;
 	  
+	  */
+	  
+	  /* build a candidate path from the parsed path */
+	  candidatePath = new Path(lineFields.path);
+	  
+	  /* attempt to insert it into the path tree */
+	  tempPath = PathTree->insert(candidatePath);
+
+	  /* if the pointer returned is the same as the one passed, then */
+	  /* the insertion was successful */
+	  if(tempPath == candidatePath) {
+	    /* set candidatePath to NULL so that we don't try to delete it */
+	    candidatePath = NULL;
+	  }
+	  /* otherwise, the candidate was already in the tree */
+	  else {
+	    tempPath->refCount++;
+	  }
+
+	  /* set path to NULL, since it's now the tree's job to delete it */
+	  lineFields.path = NULL;
+
 	  break;
 
 	case WITHDRAW:
-	  withdrawnRoute->setRoute(lineFields.prefix, lineFields.peerAS);
-	  //	  fprintf(stderr, "Withdrawing route for prefix %s from AS %d\n",
-	  //  withdrawnRoute->prefix->toString(), 
-	  //  withdrawnRoute->path->hops[0]);
+	  withdrawnPath->setPath(lineFields.path);
+	  
+	  tempPath = PathTree->lookup(EQUAL, withdrawnPath);
 
-	  RouteTree->remove(withdrawnRoute);
+	  assert(tempPath->refCount);
+	  tempPath->refCount--;
+
 	  break;
+
 	default:
+	  /* this should probably never happen */
 	  fprintf(stderr, "BGP UPDATE of type: %c.  Exiting.\n",
 		  lineFields.type);
+	  exit(-10);
 	  break;
 	}
 

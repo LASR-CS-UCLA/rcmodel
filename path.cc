@@ -2,6 +2,7 @@
 #define PATH_CC
 
 #include <stdlib.h>
+#include <assert.h>
 
 #include "path.h"
 
@@ -53,12 +54,19 @@ void Path::setPath(AS peerAS) {
   }
 }
 
+void Path::setPath(Path* path) {
+  hops = path->hops;
+  length = path->length;
+  refCount = path->refCount;
+}
 
 bool Path::operator==(const Path* rhs) const {
+  assert(false);
   return false;
 }
 
 bool Path::operator!=(const Path* rhs) const {
+  assert(false);
   return false;
 }
 
