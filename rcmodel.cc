@@ -31,9 +31,9 @@ using namespace std;
 
 #define MAX_AS  65535
 
-RedBlackTree<Route, Route>* EternalRoutes = _NEW RedBlackTree<Route, Route>();
-RedBlackTree<Path, Path>* PathTree = _NEW RedBlackTree<Path, Path>();
-RedBlackTree<Path, Path>* EternalPaths = _NEW RedBlackTree<Path, Path>();
+RedBlackTree<Route, Route>* EternalRoutes = new RedBlackTree<Route, Route>();
+RedBlackTree<Path, Path>* PathTree = new RedBlackTree<Path, Path>();
+RedBlackTree<Path, Path>* EternalPaths = new RedBlackTree<Path, Path>();
 
 bool debug;
 
@@ -58,14 +58,14 @@ int main(int argc, char* argv[]) {
   //  Prefix* tempPrefix = NULL;
   Route* tempRoute = NULL;
   Route* candidateRoute = NULL;
-  Route* withdrawnRoute = _NEW Route();
+  Route* withdrawnRoute = new Route();
 
   Path* tempPath = NULL;
   Path* candidatePath = NULL;
-  Path* withdrawnPath = _NEW Path();
+  Path* withdrawnPath = new Path();
     
   LineFields lineFields;  
-  lineFields.protocol = _NEW char[10];
+  lineFields.protocol = new char[10];
   lineFields.prefix = NULL;
   lineFields.path = NULL;
 
@@ -97,8 +97,14 @@ int main(int argc, char* argv[]) {
 	case TYPEB:
 	case ANNOUNCE:
 	  /* build a candidate path from the parsed path */
-	  candidatePath = _NEW Path(lineFields.path);
-	  candidateRoute = _NEW Route(lineFields.prefix, lineFields.path);
+	  candidatePath = new Path(lineFields.path);
+	  candidateRoute = new Route(lineFields.prefix, lineFields.path);
+
+	  /* the deletion of candidateRoute will handle the deletion of */
+	  /* path and prefix */
+
+	  lineFields.path = NULL;
+	  lineFields.prefix = NULL;
 	  
 	  /* attempt to insert it into the path tree */
 	  tempPath = PathTree->insert(candidatePath);
@@ -106,32 +112,25 @@ int main(int argc, char* argv[]) {
 
 	  /* if the pointers don't match, then the path was already in */
 	  /* the tree */
-	  if(tempPath != candidatePath) {
+	  if(tempPath && tempPath != candidatePath) {
 	    tempPath->refCount++;
 	    
-	    //	    fprintf(stderr, "Deleting 0x%x at line 115\n", (int)candidatePath);
 	    delete candidatePath;
+	  }
+	  else {
+	    candidatePath = NULL;
 	  }
 
 	  /* set candidatePath to NULL so that we don't try to delete it */
 	  candidatePath = NULL;
 
-	  if(tempRoute == candidateRoute) {
-	    /* it's now the tree's responsibility to delete these */
-	    lineFields.path = NULL;
-	    lineFields.prefix = NULL;
+	  if(tempRoute && tempRoute != candidateRoute) {
+	    tempRoute->refCount++;
+
+	    delete candidateRoute;
 	  }
 	  else {
-	    //	    fprintf(stderr, "Deleting 0x%x at line 128\n", (int)candidateRoute);
-	    delete candidateRoute;
-
-	    //	    fprintf(stderr, "Deleting 0x%x at line 134\n", (int)lineFields.path);
-	    //	    delete lineFields.path;
-	    lineFields.path = NULL;
-
-	    //	    fprintf(stderr, "Deleting 0x%x at line 138\n", (int)lineFields.prefix);
-	    //	    delete lineFields.prefix;
-	    lineFields.prefix = NULL;
+	    candidateRoute = NULL;
 	  }
 	  
 	  candidateRoute = NULL;
@@ -151,11 +150,11 @@ int main(int argc, char* argv[]) {
 	      tempPath->refCount--;
 	    }
 	    else {
-	      //	      fprintf(stderr, "RefCount would be negative, skipping.\n");
+	      // fprintf(stderr, "RefCount would be negative, skipping.\n");
 	    }
 	  }
 	  else {
-	    //	    fprintf(stderr, "Attempting to remove nonexistent path.\n");
+	    //  fprintf(stderr, "Attempting to remove nonexistent path.\n");
 	  }
 	  
 	  break;
@@ -178,6 +177,37 @@ int main(int argc, char* argv[]) {
     fclose(file);
     BZ2_bzReadClose(&bzerror, bz2file);
   }
+
+  // causes valgrind errors
+  //  delete EternalRoutes;
+  //  EternalRoutes = NULL;
+
+  delete EternalPaths;
+  EternalPaths = NULL;
+
+  // causes valgrind errors
+  //delete PathTree;
+  //  PathTree = NULL;
+
+  free(lineBuf);
+  lineBuf = NULL;
+
+  withdrawnPath->hops = NULL;
+  delete withdrawnPath;
+  withdrawnPath = NULL;
+  //  withdrawnRoute->path = NULL;
+  withdrawnRoute->prefix = NULL;
+  delete withdrawnRoute;
+  withdrawnRoute = NULL;
+  
+  delete[] lineFields.protocol; 
+
+  
+  delete lineFields.path;
+  lineFields.path = NULL;
+
+  delete lineFields.prefix;
+  lineFields.prefix = NULL;
 
   fprintf(stderr, "\nDone.\n");
 }
@@ -209,7 +239,7 @@ int parseLine(char* lineBuf, LineFields* lineFields) {
       if(lineFields->prefix) {
 	delete lineFields->prefix;
       }
-      lineFields->prefix = _NEW Prefix(field, size);
+      lineFields->prefix = new Prefix(field, size);
       break;
     case PATH:
       if(lineFields->path) {
@@ -254,10 +284,10 @@ Path* parseASpath(char* ASpathString, size_t size) {
   // I should figure out why these are in the way.
   if(*ASpathString == '[') {
     if(length) {
-      hops = _NEW AS[length];
+      hops = new AS[length];
       memcpy(hops, tempHops, length * sizeof(AS));
       
-      return _NEW Path(length, hops);
+      return new Path(length, hops);
     }
 
     return NULL;
@@ -272,7 +302,7 @@ Path* parseASpath(char* ASpathString, size_t size) {
     }
 
     // compare the token to the previous token
-    if(tempHops[length - 1] != atoi(ASpathString)) {
+    if(length == 0 || tempHops[length - 1] != atoi(ASpathString)) {
       // store the token
       tempHops[length++] = atoi(ASpathString);
     }
@@ -291,10 +321,10 @@ Path* parseASpath(char* ASpathString, size_t size) {
     //      while(*ASpathString == '[');
       if(*ASpathString == '[') {
 	if(length) {
-	  hops = _NEW AS[length];
+	  hops = new AS[length];
 	  memcpy(hops, tempHops, length * sizeof(AS));
 	  
-	  return _NEW Path(length, hops);
+	  return new Path(length, hops);
 	}
 	return NULL;
       }
@@ -307,10 +337,10 @@ Path* parseASpath(char* ASpathString, size_t size) {
   assert(length <= tempHopsLength);
 
   if(length) {
-    hops = _NEW AS[length];
+    hops = new AS[length];
     memcpy(hops, tempHops, length * sizeof(AS));
     
-    return _NEW Path(length, hops);
+    return new Path(length, hops);
   }
   return NULL;
 }

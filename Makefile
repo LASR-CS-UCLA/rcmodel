@@ -11,12 +11,12 @@ SHELL	=	/bin/sh
 # CXXFLAGS:
 #
 CXXFLAGS =	-ggdb -Wall # -DWITH_DMALLOC=1 #-fguiding-decls #-pedantic
-LDFLAGS  =      -lbz2 -ldmalloc
+LDFLAGS  =      -lbz2  #-ldmalloc
 #
 # After defining the "standard" macros, it is often useful to define
 # helper macros.  For example:
 #
-OBJECTS = rcmodel.o prefix.o route.o path.o dmalloc_new.o
+OBJECTS = rcmodel.o prefix.o route.o path.o  #dmalloc_new.o
 
 #
 # The macro above defines the "object" files that will be part of the

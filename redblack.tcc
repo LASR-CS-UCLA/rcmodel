@@ -7,7 +7,7 @@
 // Licensing of this source code is not yet determined. Copying,
 // publication, or redistribution in any form is strictly prohibited.
 //
-// $Id: redblack.tcc,v 1.4 2003/08/27 01:12:34 matt Exp $
+// $Id: redblack.tcc,v 1.5 2003/08/28 01:29:49 matt Exp $
 //------------------------------------------------------------------------
 /*!
   \file   include/redblack.tcc
@@ -273,7 +273,7 @@ RedBlackTree<T, compare_func>::traverse(bool insert, T *key)
   if (found || insert == false)
     return(x);
 
-  z = new rbnode_t(&rbnode<T>::sentinel, &rbnode<T>::sentinel, y, rbnode<T>::RED, key);
+  z = _NEW rbnode_t(&rbnode<T>::sentinel, &rbnode<T>::sentinel, y, rbnode<T>::RED, key);
   ++count_;
 
   if (y->null()) {

@@ -21,7 +21,7 @@ Route::Route(Prefix* prefix, Path* path) {
 
 Route::Route(Prefix* prefix, AS peerAS) {
   this->prefix = prefix;
-  path = _NEW Path(peerAS);
+  path = new Path(peerAS);
   refCount = 0;
 }
 
@@ -38,6 +38,7 @@ Route::~Route() {
 }
 
 void Route::setRoute(Prefix* prefix, Path* path) {
+  assert(false);
   this->prefix = prefix;
   this->path = path;
   refCount = 1;
@@ -49,7 +50,7 @@ void Route::setRoute(Prefix* prefix, AS peerAS) {
     path->setPath(peerAS);
   }
   else {
-    path = _NEW Path(peerAS);
+    path = new Path(peerAS);
   }
 }
 
@@ -82,7 +83,7 @@ int Route::operator()(const Route* lhs, const Route* rhs) const {
 
 
 char* Route::toString() {
-  char* string = _NEW char[64];
+  char* string = new char[64];
   
   sprintf(string, "Route::toString() unimplemented");
   

@@ -21,7 +21,7 @@ Path::Path(unsigned short length, AS* hops) {
 }
 
 Path::Path(AS peerAS) {
-  hops = _NEW AS[1];
+  hops = new AS[1];
   hops[0] = peerAS;
 
   length = 1;
@@ -32,7 +32,7 @@ Path::Path(Path* path) {
   length = path->length;
   refCount = path->refCount;
 
-  hops = _NEW AS[length];
+  hops = new AS[length];
   
   for(int i = 0; i < length; ++i) {
     hops[i] = path->hops[i];
@@ -40,9 +40,8 @@ Path::Path(Path* path) {
 }
 
 Path::~Path() {
-  if(hops) {
-    delete[] hops;
-  }
+  delete[] hops;
+  
   hops = NULL;
 }
 
@@ -53,7 +52,7 @@ void Path::setPath(AS peerAS) {
     hops[0] = peerAS;
   }
   else {
-    hops = _NEW AS[1];
+    hops = new AS[1];
     hops[0] = peerAS;
   }
 }
