@@ -60,8 +60,9 @@ int main(int argc, char* argv[]) {
     intoAS[i] = new DoubleList<fromAS*>();
     }*/
 
-  Prefix* tempPrefix;
-  Route* tempRoute;
+  Prefix* tempPrefix = NULL;
+  Route* tempRoute = NULL;
+  Route* candidateRoute = NULL;
     
   LineFields lineFields;  
   lineFields.protocol = new char[10];
@@ -89,36 +90,29 @@ int main(int argc, char* argv[]) {
       while(getline(&lineBuf, &nBytes, bz2file) > 0) {
 	assert(parseLine(lineBuf, &lineFields));
 	
-	tempRoute = new Route(lineFields.prefix, lineFields.path);
+	candidateRoute = new Route(lineFields.prefix, lineFields.path);
 
 	fprintf(stderr, "Retrieving route for prefix %s from AS %d\n",
 		lineFields.prefix->toString(), lineFields.path->hops[0]);
-	tempRoute = PathList->lookup(EQUAL, tempRoute);
+	tempRoute = PathList->lookup(EQUAL, candidateRoute);
 
-	if(tempPrefix) {
-	  lineFields.prefix = tempPrefix;
+	if(tempRoute) {
+	  //	  lineFields.prefix = tempPrefix;
 	  fprintf(stderr, "Retrieved route for prefix %s from AS %d\n",
-	  	  lineFields.prefix->toString(), lineFields.path->hops[0]);
+	  	  tempRoute->prefix->toString(), tempRoute->path->hops[0]);
+
+	  delete candidateRoute;
+	  candidateRoute = NULL;
 	}
 	else {
-	  PathList->insert(tempRoute);
+	  PathList->insert(candidateRoute);
 	  fprintf(stderr, "Inserting route for prefix %s from AS %d\n",
-	  	  lineFields.prefix->toString(), lineFields.path->hops[0]);
+	  	  candidateRoute->prefix->toString(), 
+		  candidateRoute->path->hops[0]);
 	}
 
-	/*
-	  if(lineFields.prefix->paths->hasPath(lineFields.path)) {
-	  fprintf(stderr, "Prefix %s already has a path from AS %d\n",
-	  lineFields.prefix->toString(), lineFields.path->hops[0]);
-	  }
-	  else {
-	  //	  fprintf(stderr, "Inserting route for prefix %s from AS %d\n",
-	  //	  lineFields.prefix->toString(), lineFields.path.hop[0]);
-	  lineFields.prefix->paths->addPath(lineFields.path);
-	  }
-	  }*/
-	
 	lineFields.prefix = NULL;
+	lineFields.path = NULL;
 
 	fprintf(stderr, "\n");
 
@@ -168,6 +162,9 @@ int parseLine(char* lineBuf, LineFields* lineFields) {
       lineFields->prefix = new Prefix(field, size);
       break;
     case PATH:
+      if(lineFields->path) {
+	delete lineFields->path;
+      }
       lineFields->path = parseASpath(field, size);
       //      printf("Parsed length %d\n", lineFields->path.length);
       break;
@@ -205,7 +202,7 @@ Path* parseASpath(char* ASpathString, size_t size) {
   // I should figure out why these are in the way.
   if(*ASpathString == '[') {
     hops = new AS[length];
-    memcpy(hops, tempHops, tempHopsLength * sizeof(AS));
+    memcpy(hops, tempHops, length * sizeof(AS));
 
     return new Path(length, hops);
   }
@@ -238,7 +235,7 @@ Path* parseASpath(char* ASpathString, size_t size) {
     //      while(*ASpathString == '[');
       if(*ASpathString == '[') {
 	hops = new AS[length];
-	memcpy(hops, tempHops, tempHopsLength * sizeof(AS));
+	memcpy(hops, tempHops, length * sizeof(AS));
 	
 	return new Path(length, hops);
       }
@@ -251,7 +248,7 @@ Path* parseASpath(char* ASpathString, size_t size) {
   assert(length <= tempHopsLength);
 
   hops = new AS[length];
-  memcpy(hops, tempHops, tempHopsLength * sizeof(AS));
+  memcpy(hops, tempHops, length * sizeof(AS));
 
   return new Path(length, hops);
 }

@@ -15,10 +15,12 @@ Route::Route() {
 Route::Route(Prefix* prefix, Path* path) {
   this->prefix = prefix;
   this->path = path;
-  refCount = 0;
+  refCount = 1;
 }
 
 Route::~Route() {
+  delete prefix;
+  delete path;
 }
 
 int Route::operator++() {
@@ -51,7 +53,9 @@ int Route::operator()(const Route* lhs, const Route* rhs) const {
 
 char* Route::toString() {
   char* string = new char[64];
-  
+
+  sprintf(string, "Route::toString() unimplemented");
+
   return string;
 }
 
