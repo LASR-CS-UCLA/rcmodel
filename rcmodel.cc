@@ -84,7 +84,9 @@ int main(int argc, char* argv[]) {
   Route* candidateRoute = NULL;
   Route* withdrawnRoute = new Route();
 
+#ifndef HOPS
   Path* tempPath = NULL;
+#endif
   Path* candidatePath = NULL;
   //  Path* withdrawnPath = new Path();
     
@@ -154,10 +156,10 @@ int main(int argc, char* argv[]) {
 
     //    for(int i = 1; i < argc; ++i) {
       //      filePath = argv[i];
-    for(int i = 0; i < argListSize; ++i) {
+    for(int i = 0; i < nArgs; ++i) {
       filePath = argList[i];
       fprintf(stderr, "\nProcessing \"%s\" (file %d of %d)\n",
-	      filePath, i , argListSize);
+	      filePath, i , nArgs);
       
       file = fopen(filePath, "r");
       assert(file);
