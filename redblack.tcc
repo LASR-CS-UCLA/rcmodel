@@ -7,7 +7,7 @@
 // Licensing of this source code is not yet determined. Copying,
 // publication, or redistribution in any form is strictly prohibited.
 //
-// $Id: redblack.tcc,v 1.1 2003/08/18 21:55:43 matt Exp $
+// $Id: redblack.tcc,v 1.2 2003/08/20 00:20:49 matt Exp $
 //------------------------------------------------------------------------
 /*!
   \file   include/redblack.tcc
@@ -27,13 +27,13 @@ template<class T>
 rbnode<T>::rbnode(const rbnode<T> &src)
 {
   if (!src.left_empty()) {
-    left_ = _NEW rbnode(*src.left_);
+    left_ = new rbnode(*src.left_);
     left_->parent(this);
   } else
     left_ = &sentinel;
 
   if (!src.right_empty()) {
-    right_ = _NEW rbnode(*src.right_);
+    right_ = new rbnode(*src.right_);
     right_->parent(this);
   } else
     right_ = &sentinel;
@@ -153,7 +153,7 @@ RedBlackTree<T, compare_func>::RedBlackTree(const RedBlackTree &src)
   // If the tree is null, keep it that way
 
   if (src.root_ != &rbnode_t::sentinel)
-    root_ = _NEW rbnode_t(*src.root_);
+    root_ = new rbnode_t(*src.root_);
   else
     root_ = &rbnode_t::sentinel;
 }
@@ -171,7 +171,7 @@ RedBlackTree<T, compare_func>::operator=(const RedBlackTree &rhs)
 
     // If the tree is empty, leave it that way.
     if (!rhs.root_->null())
-      root_ = _NEW rbnode_t(*rhs.root_);
+      root_ = new rbnode_t(*rhs.root_);
     else
       root_ = &rbnode_t::sentinel;
   }

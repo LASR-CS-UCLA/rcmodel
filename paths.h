@@ -18,11 +18,11 @@ class Paths {
   
   char* toString();
 
-  void addPath(ASpath* path);
-  ASpath* hasPath(ASpath* path);
+  void addPath(ASpath path);
+  ASpath* hasPath(ASpath path);
   ASpath* hasPath(short origin);
 
-  ASpath** pathTable;
+  ASpath* pathTable;
   int pathTableSize;
   int nPaths;
 

@@ -21,6 +21,11 @@ Prefix::Prefix(unsigned int network, unsigned char length) {
   setPrefix(network, length);
 }
 
+Prefix::Prefix(const Prefix& source) {
+  fprintf(stderr, "Fix copy constructor.\n");
+  exit(-1);
+}
+
 Prefix::~Prefix() {
   delete paths;
 }
@@ -30,6 +35,8 @@ Prefix::~Prefix() {
 void Prefix::init() {
   network = 0;
   length = 0;
+
+  paths = new Paths();
 
   memset(string, 0, 20);
 }
@@ -87,11 +94,22 @@ char* Prefix::toString() {
 }
 
 bool Prefix::operator==(const Prefix& right) const {
+  fprintf(stderr, "Testing prefix equality\n");
   return (right.length == length && right.network == network);
 }
 
 bool Prefix::operator!=(const Prefix& right) const {
   return !(right == *this);
+}
+
+int Prefix::operator()(const Prefix* lhs, const Prefix* rhs) const {
+  if(lhs->network > rhs->network) {
+    return 1;
+  }
+  if(lhs->network < rhs->network) {
+    return -1;
+  }
+  return lhs->length- rhs->length;
 }
 
 // expects a dot delimited IPv4 address followed by the null byte

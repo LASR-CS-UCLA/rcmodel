@@ -3,8 +3,12 @@
 #include <iostream>
 using namespace std;
 
-#include "doublelist.h"
-#include "hashtable.h"
+#include "path.h"
+#include "route.h"
+#include "prefix.h"
+
+#include "redblack.h"
+#include "redblack.tcc"
 
 #define FILE_BUFFER_SIZE 2048
 
@@ -21,7 +25,10 @@ using namespace std;
 
 #define MAX_AS  65535
 
-HashTable* PrefixList;
+#define TREE_T  Route
+
+RedBlackTree<TREE_T, TREE_T>* PathList = new RedBlackTree<TREE_T, TREE_T>();
+
 bool debug;
 
 struct fromAS {
@@ -36,25 +43,26 @@ struct LineFields {
   int peerIP;
   short peerAS;
   Prefix* prefix;
-  ASpath path;
+  Path* path;
   // and others  
 };
 
-DoubleList<fromAS*>** intoAS = new DoubleList<fromAS*>*[MAX_AS];
+//DoubleList<fromAS*>** intoAS = new DoubleList<fromAS*>*[MAX_AS];
 
 ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file);
 int parseLine(char* lineBuf, LineFields* lineFields);
 size_t parseField(char** lineBuf, char** field, char delimiter);
-ASpath parseASpath(char* ASpathString, size_t length);
+Path* parseASpath(char* ASpathString, size_t length);
 
 int main(int argc, char* argv[]) {
-  PrefixList = new HashTable();
-
   //  intoAS = new DoubleList<fromAS>*[MAX_AS];
-  for(int i = 0; i < MAX_AS; ++i) {
+  /*  for(int i = 0; i < MAX_AS; ++i) {
     intoAS[i] = new DoubleList<fromAS*>();
-  }
-  
+    }*/
+
+  Prefix* tempPrefix;
+  Route* tempRoute;
+    
   LineFields lineFields;  
   lineFields.protocol = new char[10];
   lineFields.prefix = NULL;
@@ -69,27 +77,50 @@ int main(int argc, char* argv[]) {
   size_t nBytes;
   int bzerror;
 
-  filePath = argv[1];
-  file = fopen(filePath, "r");
+  for(int i = 1; i < argc; ++i) {
+    fprintf(stderr, "Starting new file\n");
+    
+    filePath = argv[i];
+    file = fopen(filePath, "r");
 
-  if(file) {
-    bz2file = BZ2_bzReadOpen(&bzerror, file, 0, 0, 0, 0);
+    if(file) {
+      bz2file = BZ2_bzReadOpen(&bzerror, file, 0, 0, 0, 0);
 
-    while(getline(&lineBuf, &nBytes, bz2file) > 0) {
-      assert(parseLine(lineBuf, &lineFields));
+      while(getline(&lineBuf, &nBytes, bz2file) > 0) {
+	assert(parseLine(lineBuf, &lineFields));
+	
+	tempRoute = new Route(lineFields.prefix, lineFields.path);
 
-      //      if(lineFields.path.hop[0] != ) continue;
-      
-      if(PrefixList->hasMember(lineFields.prefix)) {
-	lineFields.prefix = PrefixList->getMember(lineFields.prefix);
-      }
-      else {
-	PrefixList->insert(lineFields.prefix);
-      }
+	fprintf(stderr, "Retrieving route for prefix %s from AS %d\n",
+		lineFields.prefix->toString(), lineFields.path->hops[0]);
+	tempRoute = PathList->lookup(EQUAL, tempRoute);
 
-      //      lineFields.prefix->addPath(lineFields.path.length, lineFields.path.hop);
+	if(tempPrefix) {
+	  lineFields.prefix = tempPrefix;
+	  fprintf(stderr, "Retrieved route for prefix %s from AS %d\n",
+	  	  lineFields.prefix->toString(), lineFields.path->hops[0]);
+	}
+	else {
+	  PathList->insert(tempRoute);
+	  fprintf(stderr, "Inserting route for prefix %s from AS %d\n",
+	  	  lineFields.prefix->toString(), lineFields.path->hops[0]);
+	}
 
-      lineFields.prefix = NULL;
+	/*
+	  if(lineFields.prefix->paths->hasPath(lineFields.path)) {
+	  fprintf(stderr, "Prefix %s already has a path from AS %d\n",
+	  lineFields.prefix->toString(), lineFields.path->hops[0]);
+	  }
+	  else {
+	  //	  fprintf(stderr, "Inserting route for prefix %s from AS %d\n",
+	  //	  lineFields.prefix->toString(), lineFields.path.hop[0]);
+	  lineFields.prefix->paths->addPath(lineFields.path);
+	  }
+	  }*/
+	
+	lineFields.prefix = NULL;
+
+	fprintf(stderr, "\n");
 
       //printf("AS path length: %u\n", lineFields.path.length);
       //  printf("AS path: ");
@@ -97,9 +128,12 @@ int main(int argc, char* argv[]) {
       //	printf("%d, ", lineFields.path.hop[k]);
       //      }
       //      printf("\n");
+      }
     }
+
   }
- 
+
+  
 
   fprintf(stderr, "\nDone.\n");
 }
@@ -159,14 +193,15 @@ size_t parseField(char** lineBuf, char** field, char delimiter) {
   return j;
 }
 
-ASpath parseASpath(char* ASpathString, size_t length) {
-  ASpath path;
-  path.length = 0;
+Path* parseASpath(char* ASpathString, size_t length) {
+  static short* tempHops;
 
+  Path* path;
+  
   int memLength = length / 3;
   memLength = memLength ? memLength : 1;
 
-  assert( path.hop = (short*)malloc(memLength * sizeof(short)) );
+  assert( tempHops = (short*)malloc(memLength * sizeof(short)) );
 
   // some stupid stuff to do with square brackets. 
   // I should figure out why these are in the way.
@@ -179,7 +214,7 @@ ASpath parseASpath(char* ASpathString, size_t length) {
     if(path.length >= memLength) {
       fprintf(stderr, "Expanding memory\n");
       memLength *= 2;
-      assert(path.hop = (short*)realloc(path.hop, memLength * sizeof(short)));
+      assert(path->hops = (short*)realloc(path->hops, memLength * sizeof(short)));
     }
 
     // compare the token to the previous token
@@ -338,3 +373,5 @@ ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file) {
   return totalBytesCopied;
 }
 
+REDBLACK_SENTINEL(TREE_T);
+REDBLACK_TEMPLATE_DECL(TREE_T, TREE_T);
