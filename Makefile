@@ -55,7 +55,7 @@ rcmodel:	$(OBJECTS)
 # be recompiled.
 #
 
-rcmodel.o:	rcmodel.cc
+rcmodel.o:	rcmodel.cc redblack.h redblack.tcc
 
 prefix.o:	prefix.h prefix.cc doublelist.h abstractlist.h node.h \
 		abstractlist.icc doublelist.icc node.icc

@@ -28,16 +28,14 @@ using namespace std;
 
 #define MAX_AS  65535
 
-#define TREE_T  Route
+#define Route  Route
 
-RedBlackTree<TREE_T, TREE_T>* PathList = new RedBlackTree<TREE_T, TREE_T>();
+RedBlackTree<Route, Route>* RouteTree = new RedBlackTree<Route, Route>();
+RedBlackTree<Route, Route>* EternalRoutes = new RedBlackTree<Route, Route>();
+RedBlackTree<Path, Path>* PathTree = new RedBlackTree<Path, Path>();
+RedBlackTree<Path, Path>* EternalPaths = new RedBlackTree<Path, Path>();
 
 bool debug;
-
-struct fromAS {
-  unsigned short AS;
-  short refCount;
-};
 
 struct LineFields {
   char* protocol;
@@ -50,27 +48,25 @@ struct LineFields {
   // and others  
 };
 
-//DoubleList<fromAS*>** intoAS = new DoubleList<fromAS*>*[MAX_AS];
-
 ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file);
 int parseLine(char* lineBuf, LineFields* lineFields);
 size_t parseField(char** lineBuf, char** field, char delimiter);
 Path* parseASpath(char* ASpathString, size_t length);
 
 int main(int argc, char* argv[]) {
-  //  intoAS = new DoubleList<fromAS>*[MAX_AS];
-  /*  for(int i = 0; i < MAX_AS; ++i) {
-    intoAS[i] = new DoubleList<fromAS*>();
-    }*/
 
-  Prefix* tempPrefix = NULL;
+  //  Prefix* tempPrefix = NULL;
   Route* tempRoute = NULL;
   Route* candidateRoute = NULL;
   Route* withdrawnRoute = new Route();
+
+  Path* tempPath = NULL;
+  Path* candidatePath = NULL;
     
   LineFields lineFields;  
   lineFields.protocol = new char[10];
   lineFields.prefix = NULL;
+  lineFields.path = NULL;
 
   /* File stuff */
 
@@ -83,7 +79,7 @@ int main(int argc, char* argv[]) {
   int bzerror;
 
   for(int i = 1; i < argc; ++i) {
-    fprintf(stderr, "Starting new file\n");
+    fprintf(stderr, "\nProcessing file %d of %d\n", i , argc);
     
     filePath = argv[i];
     file = fopen(filePath, "r");
@@ -97,34 +93,54 @@ int main(int argc, char* argv[]) {
 	switch(lineFields.type) {
 	case ANNOUNCE:
 	  candidateRoute = new Route(lineFields.prefix, lineFields.path);
+	  candidatePath = new Path(lineFields.path);
 
-	  fprintf(stderr, "Retrieving route for prefix %s from AS %d\n",
-		  lineFields.prefix->toString(), lineFields.path->hops[0]);
-	  tempRoute = PathList->lookup(EQUAL, candidateRoute);
+	  //  fprintf(stderr, "Announcing route for prefix %s from AS %d\n",
+	  //  lineFields.prefix->toString(), lineFields.path->hops[0]);
+
+	  tempRoute = RouteTree->lookup(EQUAL, candidateRoute);
 
 	  if(tempRoute) {
-	    //	  lineFields.prefix = tempPrefix;
-	    fprintf(stderr, "Retrieved route for prefix %s from AS %d\n",
-		    tempRoute->prefix->toString(), tempRoute->path->hops[0]);
+	    // fprintf(stderr, "Retrieved route for prefix %s from AS %d\n",
+	    //	      tempRoute->prefix->toString(), tempRoute->path->hops[0]);
 
 	    delete candidateRoute;
 	    candidateRoute = NULL;
 	  }
 	  else {
-	    PathList->insert(candidateRoute);
-	    fprintf(stderr, "Inserting route for prefix %s from AS %d\n",
-		    candidateRoute->prefix->toString(), 
-		    candidateRoute->path->hops[0]);
+	    RouteTree->insert(candidateRoute);
+	    //	    fprintf(stderr, "Inserting route for prefix %s from AS %d\n",
+	    //    candidateRoute->prefix->toString(), 
+	    //    candidateRoute->path->hops[0]);
+
+	    tempRoute = new Route(lineFields.prefix, lineFields.path);
 	  }
+
+	  tempPath = PathTree->insert(candidatePath);
+
+	  if(tempPath == candidatePath) {
+	    candidatePath = NULL;
+	  }
+	  else {
+	    tempPath->refCount++;
+	  }
+
+	  //	  EternalRoutes->insert(tempRoute);
+
+	  //	  EternalPaths->insert();
 	  
 	  lineFields.prefix = NULL;
 	  lineFields.path = NULL;
 	  
-	  fprintf(stderr, "\n");
 	  break;
 
 	case WITHDRAW:
-	  withdrawnRoute = new Route(lineFields.prefix, lineFields.peerAS);
+	  withdrawnRoute->setRoute(lineFields.prefix, lineFields.peerAS);
+	  //	  fprintf(stderr, "Withdrawing route for prefix %s from AS %d\n",
+	  //  withdrawnRoute->prefix->toString(), 
+	  //  withdrawnRoute->path->hops[0]);
+
+	  RouteTree->remove(withdrawnRoute);
 	  break;
 	default:
 	  fprintf(stderr, "BGP UPDATE of type: %c.  Exiting.\n",
@@ -135,9 +151,11 @@ int main(int argc, char* argv[]) {
       }
     }
 
+    printf("Eternal Routes: %d\nCurrent Routes: %d\n",
+	   EternalRoutes->count(), 
+	   RouteTree->count());
+    
   }
-
-  
 
   fprintf(stderr, "\nDone.\n");
 }
@@ -387,5 +405,8 @@ ssize_t getline(char** linePtr, size_t* lineBufSize, BZFILE* bz2file) {
   return totalBytesCopied;
 }
 
-REDBLACK_SENTINEL(TREE_T);
-REDBLACK_TEMPLATE_DECL(TREE_T, TREE_T);
+REDBLACK_SENTINEL(Route);
+REDBLACK_TEMPLATE_DECL(Route, Route);
+
+REDBLACK_SENTINEL(Path);
+REDBLACK_TEMPLATE_DECL(Path, Path);

@@ -8,18 +8,24 @@ class Path {
   Path();
   Path(unsigned short length, AS* hops);
   Path(AS peerAS);
+
+  Path(Path* path);
+
   ~Path();
 
   void setPath(AS peerAS);
 
   bool operator==(const Path* rhs) const;
   bool operator!=(const Path* rhs) const;
-  //  int operator()(const Path* lhs, const Path* rhs) const;
+  int operator()(const Path* lhs, const Path* rhs) const;
 
   char* toString();
 
   unsigned short length;
   AS* hops;
+
+  unsigned short refCount;
+
 };
 
 #endif//PATH_H
