@@ -10,7 +10,11 @@ class Route {
  public:
   Route();
   Route(Prefix* prefix, Path* path);
+  Route(Prefix* prefix, AS peerAS);
   ~Route();
+
+  void setRoute(Prefix* prefix, Path* path);
+  void setRoute(Prefix* prefix, AS peerAS);
   
   Path* path;
   Prefix* prefix;

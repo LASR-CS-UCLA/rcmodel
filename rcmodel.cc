@@ -23,6 +23,9 @@ using namespace std;
 #define LAST_FIELD  6
 #define DELIMITER  '|'
 
+#define ANNOUNCE   'A'
+#define WITHDRAW   'W'
+
 #define MAX_AS  65535
 
 #define TREE_T  Route
@@ -63,6 +66,7 @@ int main(int argc, char* argv[]) {
   Prefix* tempPrefix = NULL;
   Route* tempRoute = NULL;
   Route* candidateRoute = NULL;
+  Route* withdrawnRoute = new Route();
     
   LineFields lineFields;  
   lineFields.protocol = new char[10];
@@ -90,38 +94,44 @@ int main(int argc, char* argv[]) {
       while(getline(&lineBuf, &nBytes, bz2file) > 0) {
 	assert(parseLine(lineBuf, &lineFields));
 	
-	candidateRoute = new Route(lineFields.prefix, lineFields.path);
+	switch(lineFields.type) {
+	case ANNOUNCE:
+	  candidateRoute = new Route(lineFields.prefix, lineFields.path);
 
-	fprintf(stderr, "Retrieving route for prefix %s from AS %d\n",
-		lineFields.prefix->toString(), lineFields.path->hops[0]);
-	tempRoute = PathList->lookup(EQUAL, candidateRoute);
+	  fprintf(stderr, "Retrieving route for prefix %s from AS %d\n",
+		  lineFields.prefix->toString(), lineFields.path->hops[0]);
+	  tempRoute = PathList->lookup(EQUAL, candidateRoute);
 
-	if(tempRoute) {
-	  //	  lineFields.prefix = tempPrefix;
-	  fprintf(stderr, "Retrieved route for prefix %s from AS %d\n",
-	  	  tempRoute->prefix->toString(), tempRoute->path->hops[0]);
+	  if(tempRoute) {
+	    //	  lineFields.prefix = tempPrefix;
+	    fprintf(stderr, "Retrieved route for prefix %s from AS %d\n",
+		    tempRoute->prefix->toString(), tempRoute->path->hops[0]);
 
-	  delete candidateRoute;
-	  candidateRoute = NULL;
+	    delete candidateRoute;
+	    candidateRoute = NULL;
+	  }
+	  else {
+	    PathList->insert(candidateRoute);
+	    fprintf(stderr, "Inserting route for prefix %s from AS %d\n",
+		    candidateRoute->prefix->toString(), 
+		    candidateRoute->path->hops[0]);
+	  }
+	  
+	  lineFields.prefix = NULL;
+	  lineFields.path = NULL;
+	  
+	  fprintf(stderr, "\n");
+	  break;
+
+	case WITHDRAW:
+	  withdrawnRoute = new Route(lineFields.prefix, lineFields.peerAS);
+	  break;
+	default:
+	  fprintf(stderr, "BGP UPDATE of type: %c.  Exiting.\n",
+		  lineFields.type);
+	  break;
 	}
-	else {
-	  PathList->insert(candidateRoute);
-	  fprintf(stderr, "Inserting route for prefix %s from AS %d\n",
-	  	  candidateRoute->prefix->toString(), 
-		  candidateRoute->path->hops[0]);
-	}
 
-	lineFields.prefix = NULL;
-	lineFields.path = NULL;
-
-	fprintf(stderr, "\n");
-
-      //printf("AS path length: %u\n", lineFields.path.length);
-      //  printf("AS path: ");
-      //  for(int k = 0; k < lineFields.path.length; ++k) {
-      //	printf("%d, ", lineFields.path.hop[k]);
-      //      }
-      //      printf("\n");
       }
     }
 

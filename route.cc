@@ -18,9 +18,30 @@ Route::Route(Prefix* prefix, Path* path) {
   refCount = 1;
 }
 
+Route::Route(Prefix* prefix, AS peerAS) {
+  this->prefix = prefix;
+  path = new Path(peerAS);
+}
+
 Route::~Route() {
   delete prefix;
   delete path;
+}
+
+void Route::setRoute(Prefix* prefix, Path* path) {
+  this->prefix = prefix;
+  this->path = path;
+  refCount = 1;
+}
+
+void Route::setRoute(Prefix* prefix, AS peerAS) {
+  this->prefix = prefix;
+  if(path) {
+    path->setPath(peerAS);
+  }
+  else {
+    path = new Path(peerAS);
+  }
 }
 
 int Route::operator++() {

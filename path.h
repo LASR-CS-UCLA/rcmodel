@@ -7,7 +7,10 @@ class Path {
  public:
   Path();
   Path(unsigned short length, AS* hops);
+  Path(AS peerAS);
   ~Path();
+
+  void setPath(AS peerAS);
 
   bool operator==(const Path* rhs) const;
   bool operator!=(const Path* rhs) const;
