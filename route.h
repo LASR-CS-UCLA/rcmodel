@@ -16,16 +16,16 @@ class Route {
   void setRoute(Prefix* prefix, Path* path);
   void setRoute(Prefix* prefix, AS peerAS);
   
-  Path* path;
-  Prefix* prefix;
-  
-  unsigned short refCount;
-
   int operator++();
   int operator--();
   int operator()(const Route* lhs, const Route* rhs) const;
 
   char* toString();
+
+  Prefix* prefix;
+  Path* path;
+  
+  unsigned short refCount;
 };
 
 #endif//ROUTE_H

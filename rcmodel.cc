@@ -3,6 +3,11 @@
 #include <iostream>
 using namespace std;
 
+#ifdef WITH_DMALLOC
+#include "dmalloc_new.h"
+
+#endif
+
 #include "path.h"
 #include "route.h"
 #include "prefix.h"
@@ -25,15 +30,13 @@ using namespace std;
 
 #define ANNOUNCE   'A'
 #define WITHDRAW   'W'
+#define TYPEB      'B'
 
 #define MAX_AS  65535
 
-#define Route  Route
-
-RedBlackTree<Route, Route>* RouteTree = new RedBlackTree<Route, Route>();
-RedBlackTree<Route, Route>* EternalRoutes = new RedBlackTree<Route, Route>();
-RedBlackTree<Path, Path>* PathTree = new RedBlackTree<Path, Path>();
-RedBlackTree<Path, Path>* EternalPaths = new RedBlackTree<Path, Path>();
+RedBlackTree<Route, Route>* EternalRoutes = _NEW RedBlackTree<Route, Route>();
+RedBlackTree<Path, Path>* PathTree = _NEW RedBlackTree<Path, Path>();
+RedBlackTree<Path, Path>* EternalPaths = _NEW RedBlackTree<Path, Path>();
 
 bool debug;
 
@@ -58,14 +61,14 @@ int main(int argc, char* argv[]) {
   //  Prefix* tempPrefix = NULL;
   Route* tempRoute = NULL;
   Route* candidateRoute = NULL;
-  Route* withdrawnRoute = new Route();
+  Route* withdrawnRoute = _NEW Route();
 
   Path* tempPath = NULL;
   Path* candidatePath = NULL;
-  Path* withdrawnPath = new Path();
+  Path* withdrawnPath = _NEW Path();
     
   LineFields lineFields;  
-  lineFields.protocol = new char[10];
+  lineFields.protocol = _NEW char[10];
   lineFields.prefix = NULL;
   lineFields.path = NULL;
 
@@ -80,7 +83,7 @@ int main(int argc, char* argv[]) {
   int bzerror;
 
   for(int i = 1; i < argc; ++i) {
-    fprintf(stderr, "\nProcessing file %d of %d\n", i , argc);
+    fprintf(stderr, "\nProcessing file %d of %d\n", i , argc - 1);
     
     filePath = argv[i];
     file = fopen(filePath, "r");
@@ -89,71 +92,78 @@ int main(int argc, char* argv[]) {
       bz2file = BZ2_bzReadOpen(&bzerror, file, 0, 0, 0, 0);
 
       while(getline(&lineBuf, &nBytes, bz2file) > 0) {
-	assert(parseLine(lineBuf, &lineFields));
+	//	fprintf(stderr, lineBuf);
 	
+	assert(parseLine(lineBuf, &lineFields));
+
 	switch(lineFields.type) {
+	case TYPEB:
 	case ANNOUNCE:
-	  /*   candidateRoute = new Route(lineFields.prefix, lineFields.path);
-
-	  //  fprintf(stderr, "Announcing route for prefix %s from AS %d\n",
-	  //  lineFields.prefix->toString(), lineFields.path->hops[0]);
-	  
-	  tempRoute = RouteTree->lookup(EQUAL, candidateRoute);
-
-	  if(tempRoute) {
-	    // fprintf(stderr, "Retrieved route for prefix %s from AS %d\n",
-	    //	      tempRoute->prefix->toString(), tempRoute->path->hops[0]);
-
-	    delete candidateRoute;
-	    candidateRoute = NULL;
-	    }
-	    else {
-	    RouteTree->insert(candidateRoute);
-	    //	    fprintf(stderr, "Inserting route for prefix %s from AS %d\n",
-	    //    candidateRoute->prefix->toString(), 
-	    //    candidateRoute->path->hops[0]);
-
-	    tempRoute = new Route(lineFields.prefix, lineFields.path);
-	    }
-
-	  //	  EternalRoutes->insert(tempRoute);
-
-	  //	  EternalPaths->insert();
-
-	  lineFields.prefix = NULL;
-	  
-	  */
-	  
 	  /* build a candidate path from the parsed path */
-	  candidatePath = new Path(lineFields.path);
+	  candidatePath = _NEW Path(lineFields.path);
+	  candidateRoute = _NEW Route(lineFields.prefix, lineFields.path);
 	  
 	  /* attempt to insert it into the path tree */
 	  tempPath = PathTree->insert(candidatePath);
+	  tempRoute = EternalRoutes->insert(candidateRoute);
 
-	  /* if the pointer returned is the same as the one passed, then */
-	  /* the insertion was successful */
-	  if(tempPath == candidatePath) {
-	    /* set candidatePath to NULL so that we don't try to delete it */
-	    candidatePath = NULL;
-	  }
-	  /* otherwise, the candidate was already in the tree */
-	  else {
+	  /* if the pointers don't match, then the path was already in */
+	  /* the tree */
+	  if(tempPath != candidatePath) {
 	    tempPath->refCount++;
+	    
+	    fprintf(stderr, "Deleting 0x%x at line 115\n", (int)candidatePath);
+	    delete candidatePath;
 	  }
 
-	  /* set path to NULL, since it's now the tree's job to delete it */
-	  lineFields.path = NULL;
+	  /* set candidatePath to NULL so that we don't try to delete it */
+	  candidatePath = NULL;
 
+	  if(tempRoute == candidateRoute) {
+	    /* it's now the tree's responsibility to delete these */
+	    lineFields.path = NULL;
+	    lineFields.prefix = NULL;
+	  }
+	  else {
+	    fprintf(stderr, "Deleting 0x%x at line 128\n", (int)candidateRoute);
+	    delete candidateRoute;
+
+	    fprintf(stderr, "%x\n", (int)lineFields.path);
+	    fprintf(stderr, lineFields.path->toString());
+
+	    fprintf(stderr, "Deleting 0x%x at line 134\n", (int)lineFields.path);
+	    delete lineFields.path;
+	    lineFields.path = NULL;
+
+	    fprintf(stderr, "Deleting 0x%x at line 138\n", (int)lineFields.prefix);
+	    delete lineFields.prefix;
+	    lineFields.prefix = NULL;
+	  }
+	  
+	  candidateRoute = NULL;
+	  
 	  break;
 
 	case WITHDRAW:
-	  withdrawnPath->setPath(lineFields.path);
+	  withdrawnRoute->setRoute(lineFields.prefix, lineFields.peerAS);
+	  tempRoute = EternalRoutes->lookup(EQUAL, withdrawnRoute);
+
+	  if(tempRoute) {
+	    withdrawnPath->setPath(tempRoute->path);
+
+	    tempPath = PathTree->lookup(EQUAL, withdrawnPath);
+
+	    if(tempPath->refCount > 0) {
+	      tempPath->refCount--;
+	    }
+	    else {
+	      fprintf(stderr, "RefCount would be negative, skipping.\n");
+	    }
+	  }
+	  else {
+	    fprintf(stderr, "Attempting to remove nonexistent path.\n");
+	  }
 	  
-	  tempPath = PathTree->lookup(EQUAL, withdrawnPath);
-
-	  assert(tempPath->refCount);
-	  tempPath->refCount--;
-
 	  break;
 
 	default:
@@ -167,9 +177,9 @@ int main(int argc, char* argv[]) {
       }
     }
 
-    printf("Eternal Routes: %d\nCurrent Routes: %d\n",
-	   EternalRoutes->count(), 
-	   RouteTree->count());
+    printf("Eternal Paths: %d\nInstantaneous Routes: %d\n",
+	   PathTree->count(), 
+	   0);
     
   }
 
@@ -201,16 +211,20 @@ int parseLine(char* lineBuf, LineFields* lineFields) {
       break;
     case PREFIX:
       if(lineFields->prefix) {
+	fprintf(stderr, "Deleting 0x%x at line 214\n", (int)lineFields->prefix);
 	delete lineFields->prefix;
       }
-      lineFields->prefix = new Prefix(field, size);
+      lineFields->prefix = _NEW Prefix(field, size);
       break;
     case PATH:
       if(lineFields->path) {
+	fprintf(stderr, "Deleting 0x%x at line 221\n", (int)lineFields->path);
 	delete lineFields->path;
       }
       lineFields->path = parseASpath(field, size);
-      //      printf("Parsed length %d\n", lineFields->path.length);
+      /*      if(lineFields->path) {
+	      printf("Parsed length %d\n", lineFields->path->length);
+	}*/
       break;
     default:
       return 0;
@@ -245,10 +259,14 @@ Path* parseASpath(char* ASpathString, size_t size) {
   // some stupid stuff to do with square brackets. 
   // I should figure out why these are in the way.
   if(*ASpathString == '[') {
-    hops = new AS[length];
-    memcpy(hops, tempHops, length * sizeof(AS));
+    if(length) {
+      hops = _NEW AS[length];
+      memcpy(hops, tempHops, length * sizeof(AS));
+      
+      return _NEW Path(length, hops);
+    }
 
-    return new Path(length, hops);
+    return NULL;
   }
 
   // walk the string to find a token
@@ -278,10 +296,13 @@ Path* parseASpath(char* ASpathString, size_t size) {
     //      }
     //      while(*ASpathString == '[');
       if(*ASpathString == '[') {
-	hops = new AS[length];
-	memcpy(hops, tempHops, length * sizeof(AS));
-	
-	return new Path(length, hops);
+	if(length) {
+	  hops = _NEW AS[length];
+	  memcpy(hops, tempHops, length * sizeof(AS));
+	  
+	  return _NEW Path(length, hops);
+	}
+	return NULL;
       }
     }
   }
@@ -291,10 +312,13 @@ Path* parseASpath(char* ASpathString, size_t size) {
   assert(length <= size);
   assert(length <= tempHopsLength);
 
-  hops = new AS[length];
-  memcpy(hops, tempHops, length * sizeof(AS));
-
-  return new Path(length, hops);
+  if(length) {
+    hops = _NEW AS[length];
+    memcpy(hops, tempHops, length * sizeof(AS));
+    
+    return _NEW Path(length, hops);
+  }
+  return NULL;
 }
 
 /* only works on one file at a time, must reach eof between files */

@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "dmalloc_new.h"
 #include "route.h"
 
 Route::Route() {
@@ -20,12 +21,16 @@ Route::Route(Prefix* prefix, Path* path) {
 
 Route::Route(Prefix* prefix, AS peerAS) {
   this->prefix = prefix;
-  path = new Path(peerAS);
+  path = _NEW Path(peerAS);
+  refCount = 0;
 }
 
 Route::~Route() {
   delete prefix;
+  prefix = NULL;
+
   delete path;
+  path = NULL;
 }
 
 void Route::setRoute(Prefix* prefix, Path* path) {
@@ -40,7 +45,7 @@ void Route::setRoute(Prefix* prefix, AS peerAS) {
     path->setPath(peerAS);
   }
   else {
-    path = new Path(peerAS);
+    path = _NEW Path(peerAS);
   }
 }
 
@@ -73,10 +78,10 @@ int Route::operator()(const Route* lhs, const Route* rhs) const {
 
 
 char* Route::toString() {
-  char* string = new char[64];
-
+  char* string = _NEW char[64];
+  
   sprintf(string, "Route::toString() unimplemented");
-
+  
   return string;
 }
 

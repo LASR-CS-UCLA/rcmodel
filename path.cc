@@ -4,43 +4,46 @@
 #include <stdlib.h>
 #include <assert.h>
 
+#include "dmalloc_new.h"
 #include "path.h"
 
 Path::Path() {
+  hops = NULL;
   length = 0;
-  hops = 0;
   refCount = 0;
 }
 
 Path::Path(unsigned short length, AS* hops) {
-  this->length = length;
   this->hops = hops;
+  this->length = length;
   refCount = 1;
 }
 
 Path::Path(AS peerAS) {
+  hops = _NEW AS[1];
+  hops[0] = peerAS;
+
   length = 1;
   refCount = 1;
-
-  hops = new AS[1];
-  hops[0] = peerAS;
 }
 
 Path::Path(Path* path) {
   length = path->length;
   refCount = path->refCount;
 
-  hops = new AS[length];
-
+  hops = _NEW AS[length];
+  
   for(int i = 0; i < length; ++i) {
     hops[i] = path->hops[i];
   }
 }
 
 Path::~Path() {
-  delete[] hops;
+  if(hops && hops != (void*)0xc5c5c5c5) {
+    delete[] hops;
+  }
+  hops = NULL;
 }
-
 
 
 void Path::setPath(AS peerAS) {
@@ -49,7 +52,7 @@ void Path::setPath(AS peerAS) {
     hops[0] = peerAS;
   }
   else {
-    hops = new AS[1];
+    hops = _NEW AS[1];
     hops[0] = peerAS;
   }
 }
@@ -89,7 +92,7 @@ int Path::operator()(const Path* lhs, const Path* rhs) const {
 }
 
 char* Path::toString() {
-  return NULL;
+  return "foo\n";
 }
 
 

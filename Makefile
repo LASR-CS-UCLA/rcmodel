@@ -10,13 +10,13 @@ SHELL	=	/bin/sh
 # for example, you can specify several options to the C++ compiler in
 # CXXFLAGS:
 #
-CXXFLAGS =	-ggdb -Wall #-fguiding-decls #-pedantic
-LDFLAGS  =      -lbz2
+CXXFLAGS =	-ggdb -Wall -DWITH_DMALLOC=1 #-fguiding-decls #-pedantic
+LDFLAGS  =      -lbz2 -ldmalloc
 #
 # After defining the "standard" macros, it is often useful to define
 # helper macros.  For example:
 #
-OBJECTS = rcmodel.o prefix.o route.o path.o
+OBJECTS = rcmodel.o prefix.o route.o path.o dmalloc_new.o
 
 #
 # The macro above defines the "object" files that will be part of the
@@ -60,12 +60,11 @@ rcmodel.o:	rcmodel.cc redblack.h redblack.tcc
 prefix.o:	prefix.h prefix.cc doublelist.h abstractlist.h node.h \
 		abstractlist.icc doublelist.icc node.icc
 
-#as.o:		as.cc as.h
-
 path.o:		path.cc path.h
 
 route.o:	route.cc route.h
 
+dmalloc_new.o:	dmalloc_new.cc dmalloc_new.h
 
 clean:		
 		rm -f rcmodel rcmodel.o as.o prefix.o path.o route.o core.*

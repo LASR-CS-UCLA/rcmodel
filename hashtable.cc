@@ -23,7 +23,7 @@ HashTable::HashTable()
    entries(0),
    prime(3), 
    where(0){
-  bucket = new DoubleList<Prefix*>[hashSize];
+  bucket = _NEW DoubleList<Prefix*>[hashSize];
 }
 
 /******************************************************************************
@@ -38,7 +38,7 @@ HashTable::HashTable(int size)
    entries(0),
    prime(3),
    where(0){
-  bucket = new DoubleList<Prefix*>[hashSize];
+  bucket = _NEW DoubleList<Prefix*>[hashSize];
 }
 
 /******************************************************************************
@@ -133,7 +133,7 @@ void HashTable::resize(int newSize) {
   int i = hashSize - 1;                     //save one less than hashsize
   hashSize = newSize;                       //so that we can replace it with
                                             //new size
-  bucket = new DoubleList<Prefix*>[newSize];  //reallocate the bucket
+  bucket = _NEW DoubleList<Prefix*>[newSize];  //reallocate the bucket
 
   longest_coll_chain = 0;                   //reset the stats
   collisions = 0;                           //

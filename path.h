@@ -22,9 +22,8 @@ class Path {
 
   char* toString();
 
-  unsigned short length;
   AS* hops;
-
+  unsigned short length;
   unsigned short refCount;
 
 };
