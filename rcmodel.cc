@@ -146,6 +146,8 @@ int main(int argc, char* argv[]) {
   char* outputFilePath = new char[PATH_BUF_SIZE];
   FILE* outputFile;
 
+  //  FILE* pairs = fopen("pairs", "w");
+
   AS currentPeer;
 
   for(int j = 0; j < NUM_PEERS; ++j) {
@@ -340,6 +342,19 @@ int main(int argc, char* argv[]) {
 #ifndef HOPS
     PathTree->destroy();
 #else
+    /*    RedBlackTree<Interface, Interface>::rbnode_t* current = HopTree->first();
+	  RedBlackTree<Interface, Interface>::rbnode_t* last = HopTree->last();
+
+	  for(int i = 0; i < HopTree->count(); ++i) {
+	  fprintf(pairs, "(%d, %d)\n", current->value()->from, current->value()->to);
+	  current = HopTree->successor(current);
+	  if(current == last) {
+	  fprintf(stderr, "\nlast node reached\n");
+	  }
+	  }
+	  
+	  fclose(pairs);
+    */
     HopTree->destroy();
 #endif
 
@@ -448,6 +463,11 @@ void output(FILE* outputFile, char* inputFilePath, int eternal, int instant) {
   minStr[3] = 0;
 
   time = (atoi(dateStr) - JUNE) + (atoi(hourStr)/24.0) + (atoi(minStr)/1440.0);
+
+  /* The July Fix */
+  if(time > 100) {
+    time -= 70;
+  }
 
   fprintf(outputFile, "%f\t%d\t%d\n", time, eternal, instant);
 }
